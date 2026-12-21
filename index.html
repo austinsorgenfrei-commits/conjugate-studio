@@ -298,6 +298,62 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 639px) {
   .field { font-size: 16px !important; }
 }
+
+.howto-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.18rem 0.48rem;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.howto-btn:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.equip-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  font-size: 12px;
+  user-select: none;
+}
+.equip-card.selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+.equip-card:hover { border-color: var(--primary); }
+.swapped-note {
+  font-size: 12px;
+  color: var(--warning);
+  font-style: italic;
+}
+@media (min-width: 1024px) {
+  .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 640px) {
+  .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.line-clamp-1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gap-y-2 { row-gap: 0.5rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.pl-4 { padding-left: 1rem; }
+.list-disc { list-style-type: disc; }
+.max-w-xl { max-width: 36rem; }
 </style>
   <style>
     * { box-sizing: border-box; }
@@ -524,6 +580,10 @@ h1, h2, h3, p { margin: 0; }
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           Train &amp; Log
         </button>
+        <button class="tab-btn" data-tab="equipment">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Equipment
+        </button>
         <button class="tab-btn" data-tab="settings">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
           1RMs &amp; Speed
@@ -612,6 +672,685 @@ h1, h2, h3, p { margin: 0; }
       giant:    { label: "Giant Set",         short: "Giant Set",badge: "soft-badge-c4",      defaultRounds: "3 rounds", defaultRest: "60s" },
       finisher: { label: "Finisher (Opt.)",   short: "Finisher", badge: "soft-badge-warning", defaultRounds: "2–3 rounds", defaultRest: "45s" },
     };
+
+    
+    // =========================================================================
+    // HOW-TO GUIDES (OFFLINE FORM CUES + YOUTUBE TUTORIAL LINKS)
+    // =========================================================================
+    const HOWTO_DB = [
+      { keys: ["box squat"], title: "Box Squat", query: "westside conjugate box squat form tutorial",
+        cues: ["Set feet slightly wider than hip-width; push hips BACK to sit onto the box.", "Pause briefly on the box without relaxing your brace or torso angle.", "Drive feet out into the floor and explode up fast — keep knees tracking toes."],
+        mistake: "Plopping hard onto the box or rocking backward to build momentum." },
+      { keys: ["front squat"], title: "Front Squat", query: "front squat proper form tutorial",
+        cues: ["Bar rests across anterior delts with elbows driven high and upper back proud.", "Descend straight between your hips with an upright torso.", "Keep elbows up coming out of the hole so the bar doesn't roll forward."],
+        mistake: "Letting elbows drop and upper back round mid-ascent." },
+      { keys: ["pause squat", "tempo high-bar", "back squat", "safety bar", "ssb", "cambered"], title: "Back Squat Variation", query: "barbell squat form bracing pause tutorial",
+        cues: ["Take a big 360° breath into your belt/ribs before descending; keep mid-foot pressure.", "Hit consistent depth with knees tracking over the middle toes.", "For pause/tempo squats, stay tight at the bottom — don't sink into passive stretch."],
+        mistake: "Holding your breath loosely or letting hips shoot up faster than your chest." },
+      { keys: ["hack squat", "pendulum", "belt squat"], title: "Hack / Belt Squat", query: "hack squat quad bias form tutorial",
+        cues: ["Keep your entire back and hips glued flat against the pad throughout the rep.", "Control the lowering phase (2–3 seconds) to max knee flexion within comfort.", "Drive through the whole foot and stop just short of hard knee lockout to keep tension."],
+        mistake: "Lifting lower back off the pad at the bottom or bouncing out of depth." },
+      { keys: ["leg press"], title: "Leg Press", query: "leg press proper form tutorial",
+        cues: ["Place feet shoulder-width (lower for quad bias, higher for glute/ham bias).", "Lower smoothly only until just before your tailbone starts curling off the seat.", "Press evenly through heel and forefoot without snapping knees straight."],
+        mistake: "Rounding the lumbar spine at the bottom or locking knees aggressively." },
+      { keys: ["bulgarian", "rfess", "split squat"], title: "Bulgarian Split Squat", query: "bulgarian split squat form setup tutorial",
+        cues: ["Elevate back toes gently — 85–90% of your weight stays on the front foot.", "Drop down and slightly back; stay upright for quads or lean forward slightly for glutes.", "Drive through the full front foot to keep hip and knee stacked."],
+        mistake: "Pushing heavily with the back foot or letting the front knee cave inward." },
+      { keys: ["walking lunge", "reverse lunge", "lateral lunge", "curtsy", "step-up", "skater"], title: "Unilateral Lunge / Step-Up", query: "reverse lunge step up proper form tutorial",
+        cues: ["Control the descent smoothly and keep your torso tall and braced.", "Push through the front heel/mid-foot rather than springing off the trailing toe.", "Keep front knee aligned with the toes throughout every rep."],
+        mistake: "Rushing reps or taking a step too narrow (causes balance wobble)." },
+      { keys: ["goblet", "spanish squat", "sissy squat", "wall sit"], title: "Quad Tension Squat", query: "heels elevated goblet squat form tutorial",
+        cues: ["Keep chest tall and weight tucked tight against your sternum.", "Maintain smooth continuous tension — slow lower, crisp stand without resting at top.", "Brace abs hard so your lower back stays neutral."],
+        mistake: "Letting the weight pull your shoulders forward." },
+      { keys: ["deficit deadlift", "deficit dl", "paused deadlift", "sumo deadlift", "conventional", "speed deadlift", "trap bar", "block pull", "rack pull", "comp deadlift", "deadlift"], title: "Deadlift / Pull Variation", query: "deadlift form setup bracing tutorial",
+        cues: ["Mid-foot under bar, pull the slack out until you hear the bar click before lifting.", "Keep lats packed ('tuck armpits into back pockets') and spine neutral.", "Push the floor away with your legs first, then drive hips smoothly through to lockout."],
+        mistake: "Yanking off the floor with rounded upper/lower back or hyperextending at lockout." },
+      { keys: ["romanian", "rdl", "stiff-leg", "good morning"], title: "RDL / Hinge Pattern", query: "barbell romanian deadlift RDL form tutorial",
+        cues: ["Soft knees locked at ~15° bend — push hips STRAIGHT back, not down.", "Keep bar/DBs shaved close to your thighs and shins to protect the lower back.", "Stop descending the instant your hips stop traveling back; squeeze glutes to stand."],
+        mistake: "Chasing extra depth by rounding the spine or squatting the weight." },
+      { keys: ["hip thrust", "glute bridge", "kas glute"], title: "Hip Thrust / Glute Bridge", query: "barbell hip thrust proper form tutorial",
+        cues: ["Upper back edge rests cleanly on the bench; shins vertical at top lockout.", "Tuck your chin slightly and keep ribs pinned down as you drive hips up.", "Pause 1 full second squeezing glutes hard at the top — zero lower-back arch."],
+        mistake: "Overarching the lumbar spine instead of finishing with posterior pelvic tilt." },
+      { keys: ["hamstring curl", "leg curl", "glute-ham", "nordic"], title: "Hamstring Curl / GHR", query: "seated hamstring curl form tutorial",
+        cues: ["Lock hips firmly into the pad/seat so your pelvis doesn't lift.", "Curl smoothly to full contraction, pause 1 second, then control a 2–3s negative.", "Keep ankles slightly dorsiflexed (toes pulled toward shins) for strong recruitment."],
+        mistake: "Throwing hips forward or dropping the weight stack quickly." },
+      { keys: ["back extension", "pull-through"], title: "45° Back Ext / Pull-Through", query: "45 degree back extension glute hamstring form",
+        cues: ["Pivot cleanly at the hip joint (hinge), not by whipping your spine.", "Round upper back slightly if targeting glutes/hams; neutral back for erectors.", "Finish at a straight torso line — avoid swinging past horizontal."],
+        mistake: "Hyperextending the low back at the top of every rep." },
+      { keys: ["leg extension"], title: "Leg Extension", query: "leg extension quad hypertrophy form tutorial",
+        cues: ["Align knee joint squarely with the machine's pivot axis.", "Kick smoothly to full extension and squeeze quads for 1–2 full seconds.", "Lower slowly under control without letting the weight slam."],
+        mistake: "Using hip momentum or letting feet slam back down." },
+      { keys: ["calf"], title: "Calf Raise", query: "standing calf raise full stretch form tutorial",
+        cues: ["Drop heels into a deep stretch and PAUSE 1–2 seconds at the bottom.", "Drive smoothly up through the big-toe mound (not rolling onto outer ankles).", "Hold briefly at peak height before lowering slowly."],
+        mistake: "Bouncing fast off the Achilles tendon with tiny range of motion." },
+      { keys: ["close-grip"], title: "Close-Grip Bench Press", query: "close grip bench press form tutorial",
+        cues: ["Grip roughly shoulder-width (thumbs inside smooth edge — don't crush wrists).", "Tuck elbows closer to ribs (~30–45°) and touch slightly lower on the sternum.", "Press up and slightly back to full triceps lockout."],
+        mistake: "Gripping way too narrow (wrecks wrists) or flaring elbows out wide." },
+      { keys: ["floor press"], title: "Floor Press", query: "barbell floor press form tutorial",
+        cues: ["Set upper back tight with elbows touching the floor gently at ~45°.", "Come to a dead-stop pause on the floor for 1 count (zero bounce).", "Explode straight up to lockout — awesome triceps & mid-range builder."],
+        mistake: "Slamming elbows into the floor or bridging hips off the mat." },
+      { keys: ["board press", "pin press", "slingshot"], title: "Board / Pin / Overload Press", query: "pin bench press board press form tutorial",
+        cues: ["Maintain full leg drive, tight upper back, and stacked wrists.", "Pause cleanly on the board/pins without losing chest tightness.", "Accelerate aggressively through the sticking point to lockout."],
+        mistake: "Relaxing your shoulders onto the pins between reps." },
+      { keys: ["incline"], title: "Incline Press / Fly", query: "incline dumbbell barbell press form tutorial",
+        cues: ["Use a 15–30° bench angle for upper chest (45° shifts more to front delts).", "Retract shoulder blades into the bench and lower weights smoothly to upper chest.", "Drive elbows slightly inward without losing shoulder packing."],
+        mistake: "Flaring elbows at 90° or bouncing bar off collarbone." },
+      { keys: ["speed bench"], title: "Dynamic Effort Speed Bench", query: "westside speed bench press form tutorial",
+        cues: ["Rotate grips every 3 sets (narrow / medium / comp width).", "Pull the bar down fast under control, touch lightly (no sink), and EXPLODE up.", "Keep rest strict (~45s) — if bar speed visibly slows, drop load 5%."],
+        mistake: "Turning speed sets into sloppy bouncing or lifting too heavy." },
+      { keys: ["swiss bar", "bench press", "db press", "chest press", "push-up"], title: "Horizontal Press Variation", query: "bench press proper form setup tutorial",
+        cues: ["Pin shoulder blades back and down into the bench; plant feet firmly.", "Lower smoothly to mid/lower sternum with elbows ~45° from torso.", "Press hard while keeping wrists stacked vertically over elbows."],
+        mistake: "Flaring elbows wide, letting shoulders roll forward, or bouncing off chest." },
+      { keys: ["fly", "pec deck", "crossover"], title: "Chest Fly / Crossover", query: "cable chest fly proper form tutorial",
+        cues: ["Keep a slight fixed bend in elbows — hug a wide barrel around your chest.", "Chase a controlled stretch out wide, then squeeze inner elbows together.", "Hold the midline squeeze for 1 full second without shrugging shoulders."],
+        mistake: "Turning it into a press or going too heavy with shoulder strain." },
+      { keys: ["dip"], title: "Weighted / Parallel Dips", query: "chest triceps dips proper form tutorial",
+        cues: ["Lean forward slightly for chest bias, stay upright for triceps lockout.", "Lower slowly only until upper arms reach parallel (or comfortable shoulder ROM).", "Press smoothly up without locking violently or shrugging ears."],
+        mistake: "Dropping excessively deep with shoulders rolled forward." },
+      { keys: ["push press"], title: "Push Press", query: "barbell push press proper form tutorial",
+        cues: ["Bar rests on front delts; keep torso completely vertical during a quick 3-inch dip.", "Drive knees out and explode vertically with legs before punching arms overhead.", "Finish with biceps next to ears, ribs tucked, glutes squeezed."],
+        mistake: "Leaning forward in the dip or arching lower back on lockout." },
+      { keys: ["z-press", "arnold", "overhead press", "ohp", "thruster"], title: "Overhead Press Variation", query: "standing overhead press strict form tutorial",
+        cues: ["Squeeze glutes and brace abs hard — keep ribs pulled down over pelvis.", "Start bar/DBs at collarbone with forearms vertical under hands.", "Press straight up, gently tucking chin back then pushing head through at lockout."],
+        mistake: "Turning the press into a standing incline via extreme low-back arch." },
+      { keys: ["pull-up", "chin-up"], title: "Pull-Up / Chin-Up", query: "strict pull up proper form tutorial",
+        cues: ["Start from a dead hang with shoulders pulled down (depress scapulae first).", "Drive elbows straight down toward your back pockets until chin clears bar.", "Lower fully under control to regain full lat stretch each rep."],
+        mistake: "Kipping or cutting the bottom half of the rep short." },
+      { keys: ["pulldown", "pullover"], title: "Lat Pulldown / Pullover", query: "lat pulldown proper form tutorial",
+        cues: ["Keep chest lifted slightly; initiate by pulling shoulder blades down.", "Drive elbows down and slightly inward toward your hips.", "Control the stretch back overhead without letting shoulders yank out."],
+        mistake: "Leaning way back and turning it into a momentum row." },
+      { keys: ["pendlay", "yates", "barbell row", "meadows", "seal row", "kroc", "single-arm", "cable row", "t-bar", "inverted row", "renegade", "row"], title: "Horizontal Row Variation", query: "chest supported row barbell row form tutorial",
+        cues: ["Keep chest proud and torso stable (minimal English/body swing).", "Pull elbow smoothly toward your hip crease (lats) or wider (upper back).", "Pause 1 full second squeezing shoulder blades together at the top."],
+        mistake: "Shrugging traps to your ears or yanking with the lower back." },
+      { keys: ["lateral raise", "upright row"], title: "Side Delt Raise", query: "dumbbell cable lateral raise form tutorial",
+        cues: ["Keep traps relaxed down; raise slightly forward in the scapular plane (~20–30°).", "Lead with elbows/pinky slightly neutral — stop around shoulder height.", "Lower slowly (2s eccentric) with constant tension."],
+        mistake: "Going too heavy and swinging hips/shrugging traps." },
+      { keys: ["face pull", "pull-apart", "rear delt", "reverse pec", "y-t-w"], title: "Rear Delt / Upper Back", query: "cable face pull proper form tutorial",
+        cues: ["Pull toward your forehead/temples with thumbs rotating BACK (external rotation).", "Keep ribs stacked down so you don't arch your lower back.", "Pause 1 second at peak squeeze to build shoulder health."],
+        mistake: "Letting shoulders roll forward or pulling too heavy to your neck." },
+      { keys: ["shrug"], title: "Power / Dumbbell Shrug", query: "dumbbell barbell shrug proper form tutorial",
+        cues: ["Arms stay straight; shrug straight up (and slightly back) toward ears.", "Pause 2 full seconds squeezing upper traps at the top.", "Lower all the way into a stretch between reps."],
+        mistake: "Rolling shoulders in circles (unnecessary joint wear)." },
+      { keys: ["jm press", "skull crusher", "rolling dumbbell", "triceps", "overhead", "pushdown", "kickback"], title: "Triceps Isolation / Lockout", query: "tricep rope pushdown skull crusher form tutorial",
+        cues: ["Pin upper arms firmly in place so only your elbows hinge.", "Reach full comfortable stretch at the bottom, then squeeze hard to full lockout.", "On rope pushdowns, flare the ends outward at the bottom."],
+        mistake: "Swinging shoulders forward to move extra weight." },
+      { keys: ["curl"], title: "Bicep / Forearm Curl", query: "strict bicep curl form tutorial",
+        cues: ["Pin elbows slightly in front or tight to ribs — no back swing.", "Curl smoothly to full peak squeeze with wrists neutral/supinated.", "Take 2 seconds lowering all the way down to a clean arm extension."],
+        mistake: "Cutting range of motion or heaving shoulders backward." },
+      { keys: ["ab wheel", "bodysaw", "stir-the-pot", "pike", "rollout"], title: "Anti-Extension Core", query: "ab wheel rollout proper form tutorial",
+        cues: ["Tuck pelvis under (posterior tilt) and squeeze glutes BEFORE moving out.", "Roll/extend only as far as your lower back stays completely flat.", "Pull back with abs rather than sticking your hips up first."],
+        mistake: "Letting lower back sag/arch at the furthest reach." },
+      { keys: ["pallof", "anti-rot", "woodchop", "russian twist", "bird-dog", "chop"], title: "Anti-Rotation / Rotational Core", query: "cable pallof press woodchop form tutorial",
+        cues: ["Keep hips and sternum locked square — resist the pull rather than speeding through.", "Pause 2 full seconds at full arm extension on Pallof presses.", "Exhale slowly on every hard brace or rotation."],
+        mistake: "Twisting hips along with the cable instead of isolating the trunk." },
+      { keys: ["plank", "hollow", "deadbug"], title: "Braced Plank / Deadbug", query: "deadbug RKC plank core bracing form tutorial",
+        cues: ["Press lower back flat into the floor (deadbug) or tuck pelvis (plank).", "Pull elbows toward toes and squeeze quads + glutes hard for max tension.", "Move limbs slowly with steady nasal breathing."],
+        mistake: "Letting lower back arch off the mat or holding breath tensely." },
+      { keys: ["leg raise", "knee raise", "toes-to-bar", "garhammer", "reverse crunch", "cable crunch", "bicycle"], title: "Spinal Flexion Core", query: "hanging leg raise cable crunch form tutorial",
+        cues: ["Curl your PELVIS up toward your ribs (don't just swing straight legs at the hip).", "Control every lowering phase smoothly with zero swinging momentum.", "Exhale hard as you crunch into full abdominal compression."],
+        mistake: "Hip-hinging with a flat lower back instead of flexing the abs." },
+      { keys: ["carry", "waiter", "farmer", "march"], title: "Loaded Carry / Gait", query: "farmers carry suitcase carry proper form tutorial",
+        cues: ["Pack shoulders down and back; ribs stacked over hips — zero side lean.", "Take short, crisp, steady steps while gripping weights like you're crushing them.", "Look straight ahead with a tall neck."],
+        mistake: "Slouching forward or wobbling side-to-side under uneven loads." },
+      { keys: ["sled", "prowler"], title: "Sled Push / Drag", query: "sled push prowler proper form tutorial",
+        cues: ["Lean forward cleanly (~45°) with arms locked/slightly bent and neutral spine.", "Take powerful, piston-like strides driving knees through the floor.", "On backward drags, stay tall with knees tracking toes for quad health."],
+        mistake: "Letting hips pike high or looking straight up." },
+      { keys: ["swing", "clean"], title: "Kettlebell Swing / Clean", query: "kettlebell swing proper form tutorial",
+        cues: ["Hike bell high between thighs — hinge hips BACK, not down into a squat.", "Snap hips violently to standing tall; arms act purely as ropes.", "Float the bell around chest height with glutes & abs locked."],
+        mistake: "Squatting the swing or muscling it up with shoulders/lower back." },
+      { keys: ["battle rope", "bike", "row erg", "rower", "skierg", "jump", "burpee", "slam", "mountain", "shadowbox"], title: "Conditioning Finisher", query: "conditioning finisher battle ropes assault bike form",
+        cues: ["Stay tall and braced — keep intensity crisp for the full interval.", "Land softly with bent knees on any jumps or burpees.", "Focus on smooth nasal recovery breaths during your rest intervals."],
+        mistake: "Starting too fast and losing posture halfway through round 1." },
+      { keys: ["90/90", "mobility", "stretch"], title: "Hip Mobility Flow", query: "90 90 hip switch mobility tutorial",
+        cues: ["Stay tall through the chest and breathe slowly into tight ranges.", "Control transitions smoothly without collapsing backward.", "Hold end-range positions gently — never force sharp joint pain."],
+        mistake: "Rushing through mobility instead of owning the angles." },
+    ];
+
+    function getHowTo(exName, tag = "") {
+      const n = (exName || "").toLowerCase();
+      for (const item of HOWTO_DB) {
+        if (item.keys.some((k) => n.includes(k))) {
+          return {
+            title: exName || item.title,
+            category: item.title,
+            cues: item.cues,
+            mistake: item.mistake,
+            ytUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(exName + " proper form tutorial")}`,
+            guideUrl: `https://www.google.com/search?q=${encodeURIComponent(exName + " exercise form guide muscles worked")}`,
+          };
+        }
+      }
+      return {
+        title: exName || "Exercise",
+        category: tag || "General Lift",
+        cues: [
+          "Set your brace (ribs down, core tight, shoulders packed) before starting each rep.",
+          "Control the lowering phase (2–3 seconds) through a pain-free, full range of motion.",
+          "Keep form crisp — stop the set when bar speed breaks down or reps turn sloppy."
+        ],
+        mistake: "Using momentum or cutting range of motion just to add extra weight.",
+        ytUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent((exName || "exercise") + " proper form tutorial")}`,
+        guideUrl: `https://www.google.com/search?q=${encodeURIComponent((exName || "exercise") + " form guide")}`,
+      };
+    }
+
+    function getWorkoutGuide(day, prog) {
+      const guides = {
+        me_lower: {
+          title: "Max Effort Lower — Session How-To",
+          summary: "Build peak lower-body strength first, then drive quad/posterior hypertrophy with crisp supersets.",
+          steps: [
+            "5–8 min warm-up: bike/walk + 90/90 hips, bodyweight squats, and glute bridges.",
+            "Compound 1 (ME): Ramp up cleanly over 4–6 warm-up sets to a hard, crisp top set (RPE 9–9.5). Stop before missing a rep.",
+            "Compound 2: Rest 2 min between sets; focus on crisp eccentric control for hypertrophy.",
+            "Supersets / Giant Set: 0s transition between paired moves, 40–60s between rounds."
+          ]
+        },
+        me_upper: {
+          title: "Max Effort Upper — Session How-To",
+          summary: "Hit a heavy pressing variation, build thick upper back strength, then pump chest/delts/arms via supersets.",
+          steps: [
+            "5 min warm-up: band pull-aparts, arm circles, scap push-ups, and empty-bar presses.",
+            "Compound 1 (ME): Work up smoothly to your target RM — keep reps crisp with tight upper-back arch.",
+            "Compound 2: Heavy row or pull variation with a 1-second contraction pause at the top.",
+            "Supersets / Giant Set: Chase controlled reps and beat last week's reps or load."
+          ]
+        },
+        de_lower: {
+          title: "Dynamic Effort Lower — Session How-To",
+          summary: "Train explosive bar speed (velocity > weight!), then keep heart rate elevated with metabolic lower volume.",
+          steps: [
+            "Warm up hips/ankles thoroughly plus 2–3 crisp jump squats or light box squats.",
+            "Speed Box Squats & Speed Pulls: Strict 30–60s rest! Every single rep must fly up fast.",
+            "Auto-regulate: If reps visibly slow down (~20% slower than target m/s), drop weight 5% immediately.",
+            "Finish strong with supersets & optional conditioning finisher to lean out."
+          ]
+        },
+        de_upper: {
+          title: "Dynamic Effort Upper — Session How-To",
+          summary: "Explosive bench press triples across 3 grip widths, followed by overhead strength and upper-body density.",
+          steps: [
+            "Warm up rotator cuffs, scapulae, and triceps with light band/cable work.",
+            "Speed Bench (9×3): Rotate grips every 3 sets — Narrow (sets 1–3), Medium (4–6), Comp (7–9). Strict 45s rest.",
+            "Compound 2: Crisp overhead press or heavy dip/row with full 90–120s rest.",
+            "Supersets / Giant Set: Keep rests short (35–60s) to pack volume in less time."
+          ]
+        },
+        custom: {
+          title: "Custom Workout — Session How-To",
+          summary: "Prioritize crisp form on primary movements, then maintain brisk density on supersets and conditioning.",
+          steps: [
+            "Warm up target joints for 5 minutes before loading working sets.",
+            "Move deliberately on strength work (full rest); move briskly on supersets/finishers.",
+            "Log your weights, reps, and RPE to track weekly progression."
+          ]
+        }
+      };
+      const g = guides[day.type] || guides.custom;
+      const c1 = day.blocks[0] && day.blocks[0].exercises[0];
+      const rec = c1 ? calcRecWeight(prog, c1) : null;
+      let ramp = [];
+      if (rec && rec >= 90) {
+        const isBar = c1.baseLift !== "row" && !c1.name.toLowerCase().includes("db");
+        const r5 = (x) => Math.max(45, Math.round(x / 5) * 5);
+        if (isBar) ramp.push({ set: "Warm-Up 1", wt: "45 lbs (bar)", reps: "8–10" });
+        ramp.push({ set: "Warm-Up 2", wt: `${r5(rec * 0.45)} lbs`, reps: "5" });
+        ramp.push({ set: "Warm-Up 3", wt: `${r5(rec * 0.65)} lbs`, reps: "3" });
+        if (c1.zone === "heavy_me" || c1.zone === "max_me" || c1.zone === "peak_test") {
+          ramp.push({ set: "Warm-Up 4", wt: `${r5(rec * 0.80)} lbs`, reps: "2" });
+          ramp.push({ set: "Warm-Up 5", wt: `${r5(rec * 0.90)} lbs`, reps: "1" });
+        } else {
+          ramp.push({ set: "Warm-Up 4", wt: `${r5(rec * 0.82)} lbs`, reps: "2 (fast)" });
+        }
+        ramp.push({ set: "Work Set", wt: `${rec} lbs`, reps: c1.setsReps });
+      }
+      return { ...g, c1Name: c1 ? c1.name : null, ramp };
+    }
+
+    // =========================================================================
+    // EQUIPMENT PROFILE, JOINT FILTERS & AUTO-TAILOR ENGINE
+    // =========================================================================
+    const EQUIPMENT_META = [
+      { key: "barbell",   label: "Barbell, Plates & Rack", desc: "Squats, bench, deadlifts, OHP" },
+      { key: "dumbbells", label: "Dumbbells",              desc: "DB presses, lunges, rows, curls" },
+      { key: "cables",    label: "Cable Machine / Pulley", desc: "Pulldowns, flies, Pallof, pushdowns" },
+      { key: "machines",  label: "Gym Machines",           desc: "Leg press, hack, curls, pec deck" },
+      { key: "bands",     label: "Bands / Chains",         desc: "DE tension, pull-aparts, home work" },
+      { key: "pullup",    label: "Pull-Up / Dip Station",  desc: "Pull-ups, chin-ups, dips, hanging abs" },
+      { key: "kettlebell",label: "Kettlebells",            desc: "Swings, carries, goblet squats" },
+      { key: "sled",      label: "Sled / Prowler",         desc: "Pushes, backward drags, conditioning" },
+      { key: "cardio",    label: "Cardio Erg / Ropes",     desc: "Bike, rower, SkiErg, battle ropes" },
+      { key: "specialty", label: "Specialty Bars / Boards",desc: "SSB, trap bar, Swiss bar, boards" },
+      { key: "box",       label: "Box / Flat Bench",       desc: "Box squats, step-ups, hip thrusts" },
+      { key: "core_gear", label: "Ab Wheel / Landmine / TRX", desc: "Rollouts, bodysaws, landmine" },
+    ];
+
+    const ALL_EQUIP_KEYS = EQUIPMENT_META.map((e) => e.key);
+    const GYM_PRESETS = [
+      { key: "commercial", label: "Full Commercial Gym", gear: [...ALL_EQUIP_KEYS] },
+      { key: "garage",     label: "Garage Barbell Gym",  gear: ["barbell", "dumbbells", "pullup", "bands", "kettlebell", "box", "core_gear"] },
+      { key: "db_only",    label: "Dumbbell Only",       gear: ["dumbbells", "box"] },
+      { key: "bw_bands",   label: "Bodyweight + Bands",  gear: ["bands", "pullup"] },
+    ];
+
+    const PREFERRED_LIFT_OPTIONS = {
+      meSquat: [
+        { key: "rotate", label: "Rotate Weekly (Default)" },
+        { key: "box",    label: "Box Squat" },
+        { key: "front",  label: "Front Squat" },
+        { key: "pause",  label: "Pause Back Squat" },
+        { key: "hack",   label: "Hack / Belt Squat" },
+        { key: "goblet", label: "Goblet / Split Squat (DB)" },
+      ],
+      meHinge: [
+        { key: "rotate",   label: "Rotate Weekly (Default)" },
+        { key: "conv",     label: "Conventional Deadlift" },
+        { key: "sumo",     label: "Sumo Deadlift" },
+        { key: "trap",     label: "Trap Bar Deadlift" },
+        { key: "rdl",      label: "Barbell RDL / Stiff-Leg" },
+        { key: "db_rdl",   label: "Dumbbell RDL" },
+      ],
+      mePress: [
+        { key: "rotate",  label: "Rotate Weekly (Default)" },
+        { key: "bench",   label: "Competition / Pause Bench" },
+        { key: "cg",      label: "Close-Grip Bench" },
+        { key: "floor",   label: "Floor Press" },
+        { key: "incline", label: "Incline Barbell Press" },
+        { key: "db",      label: "Dumbbell Bench Press" },
+      ],
+      corePlane: [
+        { key: "rotate",  label: "Rotate Planes (Default)" },
+        { key: "ext",     label: "Anti-Extension" },
+        { key: "rot",     label: "Anti-Rotation" },
+        { key: "flex",    label: "Flexion / Hanging" },
+        { key: "carry",   label: "Carries & Bracing" },
+      ],
+    };
+
+    function defaultProfile() {
+      return {
+        equipment: [...ALL_EQUIP_KEYS],
+        jointFilters: { kneeFriendly: false, backFriendly: false, shoulderFriendly: false },
+        preferredLifts: { meSquat: "rotate", meHinge: "rotate", mePress: "rotate", corePlane: "rotate" },
+      };
+    }
+
+    function ensureProfile(prog) {
+      if (!prog.equipment || !Array.isArray(prog.equipment)) prog.equipment = [...ALL_EQUIP_KEYS];
+      if (!prog.jointFilters) prog.jointFilters = { kneeFriendly: false, backFriendly: false, shoulderFriendly: false };
+      if (!prog.preferredLifts) prog.preferredLifts = { meSquat: "rotate", meHinge: "rotate", mePress: "rotate", corePlane: "rotate" };
+    }
+
+    function detectPattern(ex) {
+      const n = (ex.name || "").toLowerCase();
+      const t = (ex.tag || "").toLowerCase();
+      if (t.includes("speed squat") || (n.includes("box squat") && ex.zone && ["explosive","speed_strength","strength_speed"].includes(ex.zone))) return "de_squat";
+      if (t.includes("speed pull") || (n.includes("speed deadlift") || n.includes("speed pull"))) return "de_pull";
+      if (t.includes("speed bench") || n.includes("speed bench")) return "de_bench";
+      if (t.includes("me squat") || (n.includes("back squat") && t.includes("peak"))) return "me_squat";
+      if (t.includes("me deadlift") || t.includes("dl peak")) return "me_hinge";
+      if (t.includes("me press")) return "me_press";
+      if (t.includes("ohp peak") || n.includes("overhead press") || n.includes("push press") || n.includes("z-press") || n.includes("arnold")) return "ohp";
+      if (n.includes("hip thrust") || n.includes("glute bridge") || n.includes("kas glute") || n.includes("pull-through") || n.includes("abductor") || n.includes("monster walk")) return "glute_acc";
+      if (n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back extension") || n.includes("kb clean")) return "hinge_acc";
+      if (n.includes("hamstring curl") || n.includes("glute-ham") || n.includes("nordic") || n.includes("stability curl")) return "ham_iso";
+      if (n.includes("bulgarian") || n.includes("lunge") || n.includes("step-up") || n.includes("split squat") || n.includes("curtsy") || n.includes("skater")) return "unilat";
+      if (n.includes("hack squat") || n.includes("belt squat") || n.includes("leg press") || n.includes("leg extension") || n.includes("sissy") || n.includes("spanish squat") || n.includes("goblet") || n.includes("front squat") || n.includes("pause back squat") || n.includes("high-bar") || n.includes("safety bar") || n.includes("wall sit")) return "quad_acc";
+      if (n.includes("calf")) return "calf";
+      if (n.includes("pull-up") || n.includes("chin-up") || n.includes("pulldown") || n.includes("pullover")) return "pull_vert";
+      if (n.includes("row")) return "row_horiz";
+      if (n.includes("dip")) return "tricep";
+      if (n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("push-up") || n.includes("db press") || n.includes("dumbbell bench") || n.includes("incline db") || n.includes("floor press")) return "chest_acc";
+      if (n.includes("lateral raise") || n.includes("upright row") || n.includes("front raise")) return "lat_delt";
+      if (n.includes("face pull") || n.includes("pull-apart") || n.includes("rear delt") || n.includes("reverse pec") || n.includes("y-t-w") || n.includes("shrug")) return "rear_delt";
+      if (n.includes("jm press") || n.includes("skull crusher") || n.includes("tricep") || n.includes("pushdown") || n.includes("kickback") || n.includes("overhead") && n.includes("ext")) return "tricep";
+      if (n.includes("curl")) return "bicep";
+      if (n.includes("carry") || n.includes("march") || n.includes("waiter")) return "core_carry";
+      if (n.includes("pallof") || n.includes("anti-rot") || n.includes("woodchop") || n.includes("twist") || n.includes("bird-dog") || n.includes("chop") || n.includes("renegade") || n.includes("plank drag") || n.includes("shoulder tap")) return "core_rot";
+      if (n.includes("leg raise") || n.includes("knee raise") || n.includes("toes-to-bar") || n.includes("garhammer") || n.includes("crunch") || n.includes("bicycle")) return "core_flex";
+      if (n.includes("ab wheel") || n.includes("plank") || n.includes("deadbug") || n.includes("hollow") || n.includes("bodysaw") || n.includes("stir-the-pot") || n.includes("pike")) return "core_ext";
+      if (n.includes("sled") || n.includes("prowler") || n.includes("swing") || n.includes("bike") || n.includes("row erg") || n.includes("skierg") || n.includes("rope") || n.includes("jump") || n.includes("burpee") || n.includes("slam") || n.includes("mountain") || n.includes("thruster") || n.includes("shadowbox")) return "cond";
+      return "general";
+    }
+
+    function detectReqs(name) {
+      const n = (name || "").toLowerCase();
+      const reqs = new Set();
+      if (n.includes("ssb") || n.includes("safety bar") || n.includes("cambered") || n.includes("trap bar") || n.includes("swiss bar") || n.includes("board") || n.includes("slingshot")) reqs.add("specialty");
+      if (n.includes("barbell") || n.includes("bb ") || n.includes("pendlay") || n.includes("yates") || n.includes("front squat") || n.includes("back squat") || n.includes("pause squat") || n.includes("deadlift") || n.includes("block pull") || n.includes("rack pull") || n.includes("floor press") || n.includes("close-grip") || n.includes("incline bench") || n.includes("speed bench") || n.includes("comp bench") || n.includes("pin bench") || n.includes("pin press") || n.includes("push press") || n.includes("z-press") || n.includes("good morning") || n.includes("ez-bar") || n.includes("jm press") || n.includes("overhead press") && !n.includes("db")) reqs.add("barbell");
+      if (n.includes("db ") || n.includes("dumbbell") || n.includes("kroc") || n.includes("arnold") || n.includes("hammer curl") || n.includes("goblet") || n.includes("bulgarian")) reqs.add("dumbbells");
+      if (n.includes("cable") || n.includes("pulldown") || n.includes("pushdown") || n.includes("pallof") || n.includes("woodchop") || n.includes("face pull") || n.includes("crossover")) reqs.add("cables");
+      if (n.includes("leg press") || n.includes("hack squat") || n.includes("pendulum") || n.includes("belt squat") || n.includes("leg extension") || n.includes("hamstring curl") || n.includes("pec deck") || n.includes("reverse pec") || n.includes("abductor") || n.includes("machine") || n.includes("glute-ham") || n.includes("45°") || n.includes("seated calf") || n.includes("chest-supported t-bar")) reqs.add("machines");
+      if (n.includes("band ") || n.includes("banded")) reqs.add("bands");
+      if (n.includes("pull-up") || n.includes("chin-up") || n.includes("dip") || n.includes("hanging") || n.includes("toes-to-bar") || n.includes("garhammer") || n.includes("captain")) reqs.add("pullup");
+      if (n.includes("kb ") || n.includes("kettlebell") || n.includes("waiter")) reqs.add("kettlebell");
+      if (n.includes("sled") || n.includes("prowler")) reqs.add("sled");
+      if (n.includes("bike") || n.includes("rower") || n.includes("row erg") || n.includes("skierg") || n.includes("battle rope") || n.includes("concept2")) reqs.add("cardio");
+      if (n.includes("box squat") || n.includes("step-up") || n.includes("box jump") || n.includes("hip thrust") || n.includes("bulgarian")) reqs.add("box");
+      if (n.includes("ab wheel") || n.includes("landmine") || n.includes("meadows") || n.includes("trx") || n.includes("bodysaw")) reqs.add("core_gear");
+      // Joint-tag flags
+      return [...reqs];
+    }
+
+    function violatesJoint(name, jf) {
+      const n = (name || "").toLowerCase();
+      if (jf.kneeFriendly && (n.includes("sissy") || n.includes("hack squat") || n.includes("jump squat") || n.includes("box jump") || n.includes("broad jump") || n.includes("split-squat jump") || n.includes("leg extension") || n.includes("narrow/low"))) return "knee-friendly swap";
+      if (jf.backFriendly && (n.includes("deficit deadlift") || n.includes("good morning") || n.includes("stiff-leg") || n.includes("bent-over barbell row") || n.includes("pendlay") || n.includes("conventional") || n.includes("sumo deadlift") && n.includes("1–3rm"))) return "low-back friendly swap";
+      if (jf.shoulderFriendly && (n.includes("upright row") || n.includes("dip") || n.includes("high-incline") || n.includes("behind") || n.includes("competition bench") || n.includes("comp bench") || n.includes("barbell overhead press") && !n.includes("db"))) return "shoulder-friendly swap";
+      return null;
+    }
+
+    // Ordered substitution candidates per pattern: { name, reqs, ratio?, base?, stype?, bc?, tempo?, knee?, back?, shoulder? }
+    const TAILOR_OPTIONS = {
+      me_squat: [
+        { name: "Box Squat (parallel)", reqs: ["barbell", "box"], ratio: 0.92, base: "squat", stype: "sq", knee: true, back: true },
+        { name: "High-Bar Pause Squat", reqs: ["barbell"], ratio: 0.90, base: "squat", stype: "sq", knee: true },
+        { name: "Front Squat (Barbell)", reqs: ["barbell"], ratio: 0.82, base: "squat", stype: "sq", back: true },
+        { name: "Hack / Belt Squat", reqs: ["machines"], ratio: 0.85, base: "squat", stype: "sq", back: true },
+        { name: "Heavy DB Bulgarian Split Squat", reqs: ["dumbbells", "box"], ratio: 0.45, base: "squat", stype: "sq", knee: true, back: true },
+        { name: "Heavy Goblet Squat (DB)", reqs: ["dumbbells"], ratio: 0.42, base: "squat", stype: "sq", knee: true, back: true },
+        { name: "Banded Tempo Squat (2s pause)", reqs: ["bands"], ratio: 0.35, base: "squat", stype: "sq", knee: true, back: true },
+        { name: "Single-Leg Tempo Squat (BW)", reqs: [], ratio: 0.30, base: "squat", stype: "sq", knee: true, back: true },
+      ],
+      me_hinge: [
+        { name: "Trap Bar Deadlift", reqs: ["barbell", "specialty"], ratio: 1.05, base: "deadlift", stype: "dl", knee: true, back: true },
+        { name: "Barbell Romanian Deadlift (RDL)", reqs: ["barbell"], ratio: 0.74, base: "deadlift", stype: "dl", knee: true, back: true },
+        { name: "Sumo Deadlift", reqs: ["barbell"], ratio: 1.00, base: "deadlift", stype: "dl", knee: true },
+        { name: "Conventional Deadlift", reqs: ["barbell"], ratio: 1.00, base: "deadlift", stype: "dl", knee: true },
+        { name: "Heavy DB Romanian Deadlift", reqs: ["dumbbells"], ratio: 0.42, base: "deadlift", stype: "dl", knee: true, back: true },
+        { name: "Heavy KB Deadlift", reqs: ["kettlebell"], ratio: 0.38, base: "deadlift", stype: "dl", knee: true, back: true },
+        { name: "Heavy Banded Deadlift / Good Morning", reqs: ["bands"], ratio: 0.35, base: "deadlift", stype: "dl", knee: true, back: true },
+        { name: "Single-Leg Glute Bridge (3s hold)", reqs: [], ratio: 0.25, base: "deadlift", stype: "dl", knee: true, back: true },
+      ],
+      me_press: [
+        { name: "Neutral-Grip DB Bench Press", reqs: ["dumbbells", "box"], ratio: 0.80, base: "bench", stype: "up", shoulder: true },
+        { name: "Floor Press (Barbell)", reqs: ["barbell"], ratio: 0.90, base: "bench", stype: "up", shoulder: true },
+        { name: "Close-Grip Barbell Bench", reqs: ["barbell"], ratio: 0.92, base: "bench", stype: "up", shoulder: true },
+        { name: "Incline Barbell Bench (30°)", reqs: ["barbell", "box"], ratio: 0.82, base: "bench", stype: "up" },
+        { name: "DB Floor Press (neutral grip)", reqs: ["dumbbells"], ratio: 0.76, base: "bench", stype: "up", shoulder: true },
+        { name: "Weighted / Banded Push-Ups", reqs: ["bands"], ratio: 0.65, base: "bench", stype: "up", shoulder: true },
+        { name: "Deficit Tempo Push-Ups (3s down)", reqs: [], ratio: 0.55, base: "bench", stype: "up", shoulder: true },
+      ],
+      de_squat: [
+        { name: "Speed Box Squat", reqs: ["barbell", "box"], ratio: 1.00, base: "squat", stype: "sq", bc: true, knee: true, back: true },
+        { name: "Speed Pause Back Squat", reqs: ["barbell"], ratio: 0.90, base: "squat", stype: "sq", bc: true, knee: true },
+        { name: "Explosive DB Goblet Squat", reqs: ["dumbbells"], ratio: 0.45, base: "squat", stype: "sq", bc: false, knee: true, back: true },
+        { name: "Explosive KB Squat", reqs: ["kettlebell"], ratio: 0.40, base: "squat", stype: "sq", bc: false, knee: true, back: true },
+        { name: "Banded Speed Squat", reqs: ["bands"], ratio: 0.40, base: "squat", stype: "sq", bc: false, knee: true, back: true },
+        { name: "Explosive Bodyweight Air Squat", reqs: [], ratio: 0.30, base: "squat", stype: "sq", bc: false, knee: true, back: true },
+      ],
+      de_pull: [
+        { name: "Conventional Speed Deadlift", reqs: ["barbell"], ratio: 1.00, base: "deadlift", stype: "dl", bc: true, knee: true, back: true },
+        { name: "Explosive KB Swing", reqs: ["kettlebell"], ratio: 0.30, base: "deadlift", stype: "dl", bc: false, knee: true, back: true },
+        { name: "Explosive DB Hinge / Swing", reqs: ["dumbbells"], ratio: 0.35, base: "deadlift", stype: "dl", bc: false, knee: true, back: true },
+        { name: "Banded Speed Pull-Through", reqs: ["bands"], ratio: 0.35, base: "deadlift", stype: "dl", bc: false, knee: true, back: true },
+        { name: "Explosive Glute Bridge", reqs: [], ratio: 0.25, base: "deadlift", stype: "dl", bc: false, knee: true, back: true },
+      ],
+      de_bench: [
+        { name: "Speed Bench (rotate 3 grips)", reqs: ["barbell"], ratio: 1.00, base: "bench", stype: "up", bc: true, shoulder: true },
+        { name: "Speed DB Floor Press", reqs: ["dumbbells"], ratio: 0.72, base: "bench", stype: "up", bc: false, shoulder: true },
+        { name: "Banded Speed Push-Ups", reqs: ["bands"], ratio: 0.60, base: "bench", stype: "up", bc: false, shoulder: true },
+        { name: "Explosive Clap / Speed Push-Ups", reqs: [], ratio: 0.50, base: "bench", stype: "up", bc: false, shoulder: true },
+      ],
+      ohp: [
+        { name: "Neutral-Grip DB Overhead Press", reqs: ["dumbbells"], ratio: 0.82, base: "ohp", stype: "up", shoulder: true },
+        { name: "Standing Barbell OHP", reqs: ["barbell"], ratio: 1.00, base: "ohp", stype: "up" },
+        { name: "Single-Arm KB Press", reqs: ["kettlebell"], ratio: 0.42, base: "ohp", stype: "up", shoulder: true },
+        { name: "Banded Overhead Press", reqs: ["bands"], ratio: 0.60, base: "ohp", stype: "up", shoulder: true },
+        { name: "Pike Push-Up", reqs: [], ratio: 0.50, base: "ohp", stype: "up", shoulder: true },
+      ],
+      quad_acc: [
+        { name: "Leg Press", reqs: ["machines"], back: true },
+        { name: "Front Squat (Barbell)", reqs: ["barbell"], knee: true, back: true },
+        { name: "Heels-Elevated Goblet Squat (DB)", reqs: ["dumbbells"], knee: true, back: true },
+        { name: "DB Bulgarian Split Squat", reqs: ["dumbbells", "box"], knee: true, back: true },
+        { name: "Banded Squat (constant tension)", reqs: ["bands"], knee: true, back: true },
+        { name: "Tempo Bodyweight Squat (3s lower)", reqs: [], knee: true, back: true },
+      ],
+      hinge_acc: [
+        { name: "Barbell Romanian Deadlift (RDL)", reqs: ["barbell"], knee: true, back: true },
+        { name: "DB Romanian Deadlift", reqs: ["dumbbells"], knee: true, back: true },
+        { name: "KB Single-Leg RDL", reqs: ["kettlebell"], knee: true, back: true },
+        { name: "Banded Good Morning / Pull-Through", reqs: ["bands"], knee: true, back: true },
+        { name: "Single-Leg Hip Hinge (BW)", reqs: [], knee: true, back: true },
+      ],
+      ham_iso: [
+        { name: "Seated Hamstring Curl", reqs: ["machines"], knee: true, back: true },
+        { name: "DB Lying Hamstring Curl", reqs: ["dumbbells"], knee: true, back: true },
+        { name: "Banded Seated Hamstring Curl", reqs: ["bands"], knee: true, back: true },
+        { name: "Towel / Slider Hamstring Curl", reqs: [], knee: true, back: true },
+      ],
+      glute_acc: [
+        { name: "Barbell Hip Thrust", reqs: ["barbell", "box"], knee: true, back: true },
+        { name: "DB Hip Thrust / Glute Bridge", reqs: ["dumbbells"], knee: true, back: true },
+        { name: "Banded Glute Bridge (2s hold)", reqs: ["bands"], knee: true, back: true },
+        { name: "Single-Leg Glute Bridge (BW)", reqs: [], knee: true, back: true },
+      ],
+      unilat: [
+        { name: "DB Reverse Lunge", reqs: ["dumbbells"], knee: true, back: true },
+        { name: "Barbell Reverse Lunge", reqs: ["barbell"], knee: true },
+        { name: "KB Reverse Lunge", reqs: ["kettlebell"], knee: true, back: true },
+        { name: "Banded Split Squat", reqs: ["bands"], knee: true, back: true },
+        { name: "Bodyweight Reverse Lunge", reqs: [], knee: true, back: true },
+      ],
+      calf: [
+        { name: "Standing Calf Raise (DB)", reqs: ["dumbbells"], knee: true, back: true },
+        { name: "Single-Leg Calf Raise (BW)", reqs: [], knee: true, back: true },
+      ],
+      pull_vert: [
+        { name: "Pull-Ups / Chin-Ups", reqs: ["pullup"], shoulder: true },
+        { name: "Neutral-Grip Lat Pulldown", reqs: ["cables"], shoulder: true },
+        { name: "DB Pullover (on bench/floor)", reqs: ["dumbbells"], shoulder: true },
+        { name: "Banded Lat Pulldown", reqs: ["bands"], shoulder: true },
+        { name: "Doorway / Floor Towel Lat Pull", reqs: [], shoulder: true },
+      ],
+      row_horiz: [
+        { name: "Chest-Supported DB Row", reqs: ["dumbbells", "box"], back: true, shoulder: true },
+        { name: "Single-Arm DB Row", reqs: ["dumbbells"], back: true, shoulder: true },
+        { name: "Seated Cable Row (neutral)", reqs: ["cables"], back: true, shoulder: true },
+        { name: "Inverted Row (bar/table)", reqs: ["pullup"], back: true, shoulder: true },
+        { name: "Banded Seated Row", reqs: ["bands"], back: true, shoulder: true },
+        { name: "Prone Y-T-W Back Squeeze", reqs: [], back: true, shoulder: true },
+      ],
+      chest_acc: [
+        { name: "Incline DB Fly / Press", reqs: ["dumbbells", "box"], shoulder: true },
+        { name: "DB Floor Press / Fly", reqs: ["dumbbells"], shoulder: true },
+        { name: "Cable Chest Fly", reqs: ["cables"], shoulder: true },
+        { name: "Banded Push-Up / Fly", reqs: ["bands"], shoulder: true },
+        { name: "Tempo Push-Ups (3s lower)", reqs: [], shoulder: true },
+      ],
+      lat_delt: [
+        { name: "Cable Lateral Raise", reqs: ["cables"], shoulder: true },
+        { name: "DB Lateral Raise (scap plane)", reqs: ["dumbbells"], shoulder: true },
+        { name: "Banded Lateral Raise", reqs: ["bands"], shoulder: true },
+        { name: "Side-Lying Isometric Delt Hold", reqs: [], shoulder: true },
+      ],
+      rear_delt: [
+        { name: "Cable Face Pulls", reqs: ["cables"], shoulder: true },
+        { name: "DB Bent-Over Rear Delt Fly", reqs: ["dumbbells"], shoulder: true },
+        { name: "Band Pull-Aparts", reqs: ["bands"], shoulder: true },
+        { name: "Prone W-Raise Squeeze (BW)", reqs: [], shoulder: true },
+      ],
+      tricep: [
+        { name: "Cable Rope Pushdown", reqs: ["cables"], shoulder: true },
+        { name: "DB Skull Crushers / Floor Ext", reqs: ["dumbbells"], shoulder: true },
+        { name: "Banded Triceps Pushdown", reqs: ["bands"], shoulder: true },
+        { name: "Diamond / Close-Grip Push-Ups", reqs: [], shoulder: true },
+      ],
+      bicep: [
+        { name: "Incline / Standing DB Curl", reqs: ["dumbbells"], shoulder: true },
+        { name: "Cable Bicep Curl", reqs: ["cables"], shoulder: true },
+        { name: "Banded Bicep Curl", reqs: ["bands"], shoulder: true },
+        { name: "Towel Isometric Curl", reqs: [], shoulder: true },
+      ],
+      core_ext: [
+        { name: "Ab Wheel Rollout", reqs: ["core_gear"], back: true },
+        { name: "Weighted Deadbug", reqs: ["dumbbells"], back: true },
+        { name: "RKC Plank", reqs: [], back: true, knee: true },
+      ],
+      core_rot: [
+        { name: "Cable Pallof Press", reqs: ["cables"], back: true },
+        { name: "Banded Pallof Press", reqs: ["bands"], back: true },
+        { name: "DB Renegade / Plank Tap", reqs: ["dumbbells"], back: true },
+        { name: "Plank Shoulder Taps (slow)", reqs: [], back: true },
+      ],
+      core_flex: [
+        { name: "Hanging Knee/Leg Raise", reqs: ["pullup"], back: true },
+        { name: "Cable Rope Crunch", reqs: ["cables"], back: true },
+        { name: "Reverse Crunch (slow ecc.)", reqs: [], back: true },
+      ],
+      core_carry: [
+        { name: "Heavy DB Farmer's Carry", reqs: ["dumbbells"], back: true, knee: true },
+        { name: "KB Suitcase Carry", reqs: ["kettlebell"], back: true, knee: true },
+        { name: "Single-Leg Balance Brace Hold", reqs: [], back: true, knee: true },
+      ],
+      cond: [
+        { name: "Kettlebell Swing", reqs: ["kettlebell"], knee: true, tempo: "Explosive / Crisp" },
+        { name: "Assault Bike / Row Sprint", reqs: ["cardio"], knee: true, tempo: "Explosive / Crisp" },
+        { name: "DB Thruster / Fast Swings", reqs: ["dumbbells"], tempo: "Brisk Metabolic" },
+        { name: "Banded Shadowbox / High Knees", reqs: ["bands"], knee: true, tempo: "Brisk Metabolic" },
+        { name: "Mountain Climbers / Fast March", reqs: [], knee: true, tempo: "Brisk Metabolic" },
+      ],
+    };
+
+    const PREF_OVERRIDES = {
+      meSquat: {
+        box:    { name: "Box Squat (parallel)", reqs: ["barbell", "box"], ratio: 0.92, base: "squat", stype: "sq" },
+        front:  { name: "Front Squat (Barbell)", reqs: ["barbell"], ratio: 0.82, base: "squat", stype: "sq" },
+        pause:  { name: "Pause Back Squat (2s)", reqs: ["barbell"], ratio: 0.90, base: "squat", stype: "sq" },
+        hack:   { name: "Hack / Belt Squat", reqs: ["machines"], ratio: 0.85, base: "squat", stype: "sq" },
+        goblet: { name: "Heavy Goblet / Split Squat", reqs: ["dumbbells"], ratio: 0.45, base: "squat", stype: "sq" },
+      },
+      meHinge: {
+        conv:   { name: "Conventional Deadlift", reqs: ["barbell"], ratio: 1.00, base: "deadlift", stype: "dl" },
+        sumo:   { name: "Sumo Deadlift", reqs: ["barbell"], ratio: 1.00, base: "deadlift", stype: "dl" },
+        trap:   { name: "Trap Bar Deadlift", reqs: ["barbell", "specialty"], ratio: 1.05, base: "deadlift", stype: "dl" },
+        rdl:    { name: "Barbell Romanian Deadlift (RDL)", reqs: ["barbell"], ratio: 0.74, base: "deadlift", stype: "dl" },
+        db_rdl: { name: "Heavy DB Romanian Deadlift", reqs: ["dumbbells"], ratio: 0.42, base: "deadlift", stype: "dl" },
+      },
+      mePress: {
+        bench:   { name: "Pause Competition Bench", reqs: ["barbell"], ratio: 0.94, base: "bench", stype: "up" },
+        cg:      { name: "Close-Grip Barbell Bench", reqs: ["barbell"], ratio: 0.92, base: "bench", stype: "up" },
+        floor:   { name: "Floor Press (Barbell)", reqs: ["barbell"], ratio: 0.90, base: "bench", stype: "up" },
+        incline: { name: "Incline Barbell Bench (30°)", reqs: ["barbell", "box"], ratio: 0.82, base: "bench", stype: "up" },
+        db:      { name: "Flat DB Bench Press", reqs: ["dumbbells", "box"], ratio: 0.80, base: "bench", stype: "up" },
+      },
+    };
+
+    function pickCandidate(pattern, equipSet, jf, prefOverride = null) {
+      if (prefOverride && prefOverride.reqs.every((r) => equipSet.has(r))) {
+        return prefOverride;
+      }
+      const list = TAILOR_OPTIONS[pattern] || [];
+      // First pass: satisfy equipment AND all joint filters
+      for (const c of list) {
+        if (!c.reqs.every((r) => equipSet.has(r))) continue;
+        if (jf.kneeFriendly && c.knee === false) continue;
+        if (jf.backFriendly && c.back === false) continue;
+        if (jf.shoulderFriendly && c.shoulder === false) continue;
+        if (jf.kneeFriendly && c.reqs.length && violatesJoint(c.name, { kneeFriendly: true, backFriendly: false, shoulderFriendly: false })) continue;
+        if (jf.backFriendly && violatesJoint(c.name, { kneeFriendly: false, backFriendly: true, shoulderFriendly: false })) continue;
+        if (jf.shoulderFriendly && violatesJoint(c.name, { kneeFriendly: false, backFriendly: false, shoulderFriendly: true })) continue;
+        return c;
+      }
+      // Second pass: satisfy equipment only
+      for (const c of list) {
+        if (c.reqs.every((r) => equipSet.has(r))) return c;
+      }
+      return list[list.length - 1] || null;
+    }
+
+    function computeTailorPlan(prog, scope = "all") {
+      ensureProfile(prog);
+      const equipSet = new Set(prog.equipment);
+      const jf = prog.jointFilters;
+      const pl = prog.preferredLifts;
+      const weekIndices = scope === "week" ? [state.activeWeekIdx] : prog.weeks.map((_, i) => i);
+      const changes = [];
+
+      for (const wi of weekIndices) {
+        const w = prog.weeks[wi];
+        for (const d of w.workouts) {
+          for (const b of d.blocks) {
+            for (const ex of b.exercises) {
+              const pat = detectPattern(ex);
+              const reqs = detectReqs(ex.name);
+              const missing = reqs.filter((r) => !equipSet.has(r));
+              const jointHit = violatesJoint(ex.name, jf);
+
+              let prefOverride = null;
+              let prefReason = null;
+              if (pat === "me_squat" && pl.meSquat !== "rotate" && PREF_OVERRIDES.meSquat[pl.meSquat]) {
+                prefOverride = PREF_OVERRIDES.meSquat[pl.meSquat]; prefReason = "preferred squat";
+              } else if (pat === "me_hinge" && pl.meHinge !== "rotate" && PREF_OVERRIDES.meHinge[pl.meHinge]) {
+                prefOverride = PREF_OVERRIDES.meHinge[pl.meHinge]; prefReason = "preferred hinge";
+              } else if (pat === "me_press" && pl.mePress !== "rotate" && PREF_OVERRIDES.mePress[pl.mePress]) {
+                prefOverride = PREF_OVERRIDES.mePress[pl.mePress]; prefReason = "preferred press";
+              }
+
+              let targetPat = pat;
+              if (pat.startsWith("core_") && pl.corePlane !== "rotate" && `core_${pl.corePlane}` !== pat) {
+                targetPat = `core_${pl.corePlane}`;
+                prefReason = "preferred core plane";
+              }
+
+              if (!missing.length && !jointHit && !prefReason) continue;
+
+              const cand = pickCandidate(targetPat, equipSet, jf, prefOverride);
+              if (!cand || cand.name === ex.name) continue;
+              const reason = prefReason || (missing.length ? `missing ${missing.join(", ")}` : jointHit);
+              changes.push({ ex, weekNum: w.week, dayName: d.name, from: ex.name, to: cand.name, cand, reason });
+            }
+          }
+        }
+      }
+      return changes;
+    }
+
+    function applyTailorChanges(prog, changes) {
+      ensureProfile(prog);
+      const hasBands = prog.equipment.includes("bands");
+      if (!hasBands && prog.bandsChains) prog.bandsChains = false;
+      changes.forEach(({ ex, cand }) => {
+        if (!ex.origName) {
+          ex.origName = ex.name;
+          ex.origRatio = ex.varRatio;
+          ex.origBase = ex.baseLift;
+          ex.origType = ex.speedType;
+          ex.origBC = ex.allowBC;
+        }
+        ex.name = cand.name;
+        if (ex.useCalc && cand.ratio !== undefined) {
+          ex.varRatio = cand.ratio;
+          if (cand.base) ex.baseLift = cand.base;
+          if (cand.stype) ex.speedType = cand.stype;
+          if (cand.bc !== undefined) ex.allowBC = !!cand.bc;
+        }
+        if (cand.tempo) ex.tempo = cand.tempo;
+      });
+    }
+
+    function revertTailoredProgram(prog) {
+      let count = 0;
+      prog.weeks.forEach((w) => w.workouts.forEach((d) => d.blocks.forEach((b) => b.exercises.forEach((ex) => {
+        if (ex.origName) {
+          ex.name = ex.origName;
+          ex.varRatio = ex.origRatio;
+          ex.baseLift = ex.origBase;
+          ex.speedType = ex.origType;
+          ex.allowBC = ex.origBC;
+          delete ex.origName; delete ex.origRatio; delete ex.origBase; delete ex.origType; delete ex.origBC;
+          count++;
+        }
+      }))));
+      return count;
+    }
+
+    function countTailoredSwaps(prog) {
+      let c = 0;
+      prog.weeks.forEach((w) => w.workouts.forEach((d) => d.blocks.forEach((b) => b.exercises.forEach((ex) => { if (ex.origName) c++; }))));
+      return c;
+    }
 
     const STORAGE_KEY = "conjugate_studio_state_v1";
 
@@ -854,7 +1593,9 @@ h1, h2, h3, p { margin: 0; }
     }
 
     function activeProgram() {
-      return state.programs.find((p) => p.id === state.activeProgramId) || state.programs[0];
+      const p = state.programs.find((p) => p.id === state.activeProgramId) || state.programs[0];
+      ensureProfile(p);
+      return p;
     }
     function activeWeek() {
       const p = activeProgram();
@@ -1094,6 +1835,7 @@ h1, h2, h3, p { margin: 0; }
               <span class="px-2 py-0.5 rounded-md text-xs font-medium soft-badge-c3">DE Wave ${wk.deWave}</span>
             </div>
             <div class="flex items-center gap-1">
+              <button id="btnGotoTailor" class="btn btn-secondary" title="Tailor lifts to your equipment">Tailor Equipment</button>
               <button id="btnDupWeek" class="btn btn-secondary" title="Duplicate this week">Duplicate Wk</button>
               ${prog.weeks.length > 1 ? `<button id="btnDelWeek" class="btn btn-danger" title="Delete this week">Remove Wk</button>` : ""}
             </div>
@@ -1159,7 +1901,8 @@ h1, h2, h3, p { margin: 0; }
                 <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold shrink-0 ${bt.badge}">${code}</span>
                 <input class="field flex-1 min-w-[160px] font-medium" data-ex-path="${bIdx}:${eIdx}" data-ex-field="name" value="${esc(ex.name)}" placeholder="Exercise name" />
                 <input class="field w-28 shrink-0" data-ex-path="${bIdx}:${eIdx}" data-ex-field="tag" value="${esc(ex.tag)}" placeholder="Focus tag" />
-                <div class="flex items-center gap-0.5 shrink-0 ml-auto">
+                <div class="flex items-center gap-1 shrink-0 ml-auto">
+                  <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form cues & video tutorial">How-to</button>
                   <button class="btn btn-ghost btn-icon" data-move-ex="${bIdx}:${eIdx}:-1" title="Move up" ${eIdx===0?"disabled style='opacity:0.35'":""}>↑</button>
                   <button class="btn btn-ghost btn-icon" data-move-ex="${bIdx}:${eIdx}:1" title="Move down" ${eIdx===block.exercises.length-1?"disabled style='opacity:0.35'":""}>↓</button>
                   <button class="btn btn-ghost btn-icon" data-del-ex="${bIdx}:${eIdx}" title="Remove exercise" style="color:var(--error)">×</button>
@@ -1213,6 +1956,7 @@ h1, h2, h3, p { margin: 0; }
                   ${ex.useCalc ? "1RM Calc: ON" : "+ 1RM Calc"}
                 </button>
               </div>
+              ${ex.origName ? `<div class="swapped-note">Auto-tailored from "${esc(ex.origName)}"</div>` : ""}
             </div>`;
         }).join("");
 
@@ -1348,6 +2092,7 @@ h1, h2, h3, p { margin: 0; }
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bt.badge}">${code}</span>
                     <span class="font-medium text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
                     <span class="text-xs text-[var(--muted-foreground)]">· ${esc(ex.setsReps)}</span>
+                    <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form cues & video">How-to</button>
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-xs text-[var(--muted-foreground)]">
                     <span>Rest: ${esc(ex.rest || "—")}</span>
@@ -1399,6 +2144,7 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs font-mono tabular-nums font-semibold">${pr.done}/${pr.total} (${pr.pct}%)</span>
+              <button id="btnWorkoutGuide" class="howto-btn" style="padding:0.35rem 0.65rem">How-To &amp; Warm-Up</button>
               <button id="btnCheckAllDay" class="btn btn-secondary">${pr.done === pr.total && pr.total > 0 ? "Uncheck All" : "Complete All"}</button>
             </div>
           </div>
@@ -1564,7 +2310,10 @@ h1, h2, h3, p { margin: 0; }
               </div>
               <div class="flex flex-wrap gap-1.5">
                 ${item.opts.flatMap((group) => group.split(" / ").map((exName) => `
-                  <button class="btn btn-secondary text-xs" data-quick-add-ex="${esc(exName.trim())}" data-quick-add-cat="${esc(item.cat)}">+ ${esc(exName.trim())}</button>
+                  <span class="inline-flex items-center gap-1">
+                    <button class="btn btn-secondary text-xs" data-quick-add-ex="${esc(exName.trim())}" data-quick-add-cat="${esc(item.cat)}">+ ${esc(exName.trim())}</button>
+                    <button class="howto-btn" data-howto-name="${esc(exName.trim())}" title="How to do ${esc(exName.trim())}">?</button>
+                  </span>
                 `)).join("")}
               </div>
             </article>`).join("")}
@@ -1940,11 +2689,245 @@ h1, h2, h3, p { margin: 0; }
     // =========================================================================
     // RENDER & EVENT BINDING
     // =========================================================================
+    
+    function renderEquipment() {
+      const prog = activeProgram();
+      ensureProfile(prog);
+      const eqSet = new Set(prog.equipment);
+      const jf = prog.jointFilters;
+      const pl = prog.preferredLifts;
+      const swappedCount = countTailoredSwaps(prog);
+      const previewAll = computeTailorPlan(prog, "all");
+      const previewWk = computeTailorPlan(prog, "week");
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Available Equipment &amp; Auto-Tailor</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Check what you have access to. Conjugate Studio will swap incompatible lifts automatically while keeping sets, reps, and 1RM bar-speed math intact.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${GYM_PRESETS.map((pr) => `<button class="btn btn-secondary" data-equip-preset="${pr.key}">${esc(pr.label)}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${EQUIPMENT_META.map((item) => {
+              const sel = eqSet.has(item.key);
+              return `
+                <label class="equip-card ${sel ? "selected" : ""}">
+                  <input type="checkbox" class="w-4 h-4 accent-[var(--primary)] shrink-0" data-equip-key="${item.key}" ${sel ? "checked" : ""} />
+                  <div class="min-w-0">
+                    <div class="font-semibold">${esc(item.label)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${esc(item.desc)}</div>
+                  </div>
+                </label>`;
+            }).join("")}
+          </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div>
+              <h3 class="font-semibold text-base">Preferred Main Lifts</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Keep Conjugate's weekly rotation or lock in your favorite go-to movements.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)] block">ME Squat Anchor</span>
+                <select class="field w-full" data-pref-lift="meSquat">
+                  ${PREFERRED_LIFT_OPTIONS.meSquat.map((o) => `<option value="${o.key}" ${pl.meSquat===o.key?"selected":""}>${esc(o.label)}</option>`).join("")}
+                </select>
+              </label>
+              <label class="space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)] block">ME Hinge / Pull Anchor</span>
+                <select class="field w-full" data-pref-lift="meHinge">
+                  ${PREFERRED_LIFT_OPTIONS.meHinge.map((o) => `<option value="${o.key}" ${pl.meHinge===o.key?"selected":""}>${esc(o.label)}</option>`).join("")}
+                </select>
+              </label>
+              <label class="space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)] block">ME Upper Press Anchor</span>
+                <select class="field w-full" data-pref-lift="mePress">
+                  ${PREFERRED_LIFT_OPTIONS.mePress.map((o) => `<option value="${o.key}" ${pl.mePress===o.key?"selected":""}>${esc(o.label)}</option>`).join("")}
+                </select>
+              </label>
+              <label class="space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)] block">Core Plane Focus</span>
+                <select class="field w-full" data-pref-lift="corePlane">
+                  ${PREFERRED_LIFT_OPTIONS.corePlane.map((o) => `<option value="${o.key}" ${pl.corePlane===o.key?"selected":""}>${esc(o.label)}</option>`).join("")}
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div>
+              <h3 class="font-semibold text-base">Joint-Friendly Filters</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Automatically trade high-stress movements for joint-friendly alternatives.</p>
+            </div>
+            <div class="space-y-2">
+              <label class="equip-card ${jf.kneeFriendly ? "selected" : ""}">
+                <input type="checkbox" class="w-4 h-4 accent-[var(--primary)]" data-joint-key="kneeFriendly" ${jf.kneeFriendly?"checked":""} />
+                <div><div class="font-semibold">Knee-Friendly Mode</div><div class="text-xs text-[var(--muted-foreground)]">Swaps jumps, sissy squats, hack squats → box/rdl/reverse lunge</div></div>
+              </label>
+              <label class="equip-card ${jf.backFriendly ? "selected" : ""}">
+                <input type="checkbox" class="w-4 h-4 accent-[var(--primary)]" data-joint-key="backFriendly" ${jf.backFriendly?"checked":""} />
+                <div><div class="font-semibold">Low-Back Friendly Mode</div><div class="text-xs text-[var(--muted-foreground)]">Swaps deficit DLs, good mornings, bent rows → trap bar/chest-supported</div></div>
+              </label>
+              <label class="equip-card ${jf.shoulderFriendly ? "selected" : ""}">
+                <input type="checkbox" class="w-4 h-4 accent-[var(--primary)]" data-joint-key="shoulderFriendly" ${jf.shoulderFriendly?"checked":""} />
+                <div><div class="font-semibold">Shoulder-Friendly Mode</div><div class="text-xs text-[var(--muted-foreground)]">Swaps dips, upright rows, flat wide press → neutral DB / floor press</div></div>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-semibold text-sm">Ready to Apply Tailored Swaps</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              <strong class="text-[var(--foreground)]">${previewAll.length}</strong> swaps matched across entire program
+              · <strong class="text-[var(--foreground)]">${previewWk.length}</strong> in Week ${activeWeek().week}
+              ${swappedCount ? ` · <span class="text-[var(--warning)]">${swappedCount} currently auto-tailored</span>` : ""}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="btn btn-secondary" id="btnTailorWeek" ${previewWk.length===0?"disabled style='opacity:0.45'":""}>Preview Week ${activeWeek().week} (${previewWk.length})</button>
+            <button class="btn btn-primary" id="btnTailorAll" ${previewAll.length===0?"disabled style='opacity:0.45'":""}>Preview &amp; Tailor All (${previewAll.length})</button>
+            ${swappedCount ? `<button class="btn btn-danger" id="btnRevertTailor">Restore Original (${swappedCount})</button>` : ""}
+          </div>
+        </section>`;
+    }
+
+    function showHowToModalByName(exName, exTag = "", extraLine = "") {
+      const h = getHowTo(exName, exTag);
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-md w-full p-4 space-y-3 shadow-xl">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(h.category)}</span>
+              <h3 class="font-semibold text-base mt-1">${esc(h.title)}</h3>
+              ${extraLine ? `<p class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(extraLine)}</p>` : ""}
+            </div>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">Quick Form Cues (Works Offline)</div>
+            <ul class="list-disc pl-4 space-y-1 text-xs">
+              ${h.cues.map((c) => `<li>${esc(c)}</li>`).join("")}
+            </ul>
+          </div>
+          <div class="p-2.5 rounded-lg soft-badge-warning text-xs">
+            <strong>Watch out for:</strong> ${esc(h.mistake)}
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a class="btn btn-primary" href="${h.ytUrl}" target="_blank" rel="noopener noreferrer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              Watch Video How-To
+            </a>
+            <a class="btn btn-secondary" href="${h.guideUrl}" target="_blank" rel="noopener noreferrer">Written Form Guide</a>
+          </div>
+        </div>`);
+      document.getElementById("mClose").onclick = closeModal;
+    }
+
+    function showWorkoutGuideModal(day, prog) {
+      const g = getWorkoutGuide(day, prog);
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-4 space-y-3 shadow-xl scrollbar-thin">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-base">${esc(g.title)}</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(g.summary)}</p>
+            </div>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">How to Run This Session</div>
+            <ul class="list-disc pl-4 space-y-1 text-xs">
+              ${g.steps.map((s) => `<li>${esc(s)}</li>`).join("")}
+            </ul>
+          </div>
+          ${g.ramp.length ? `
+            <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">Suggested Warm-Up Ramp — ${esc(g.c1Name)}</div>
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+                    <th class="text-left py-1.5 font-medium">Set</th>
+                    <th class="text-center py-1.5 font-medium">Load</th>
+                    <th class="text-right py-1.5 font-medium">Reps</th>
+                  </tr>
+                </thead>
+                <tbody class="font-mono tabular-nums">
+                  ${g.ramp.map((r, i) => `
+                    <tr class="border-t border-[var(--border)] ${i===g.ramp.length-1?"soft-badge-success font-semibold":""}">
+                      <td class="py-1.5 font-sans">${esc(r.set)}</td>
+                      <td class="text-center py-1.5">${esc(r.wt)}</td>
+                      <td class="text-right py-1.5">${esc(r.reps)}</td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>` : ""}
+          <div class="flex justify-end pt-1">
+            <button class="btn btn-primary" id="mDone">Got It</button>
+          </div>
+        </div>`);
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("mDone").onclick = closeModal;
+    }
+
+    function showTailorPreviewModal(scope) {
+      const prog = activeProgram();
+      const changes = computeTailorPlan(prog, scope);
+      if (!changes.length) {
+        toast("All exercises already match your equipment & preferences!");
+        return;
+      }
+      const sample = changes.slice(0, 18);
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-xl overflow-hidden">
+          <div class="p-3.5 border-b border-[var(--border)] flex items-center justify-between">
+            <div>
+              <h3 class="font-semibold text-base">Preview ${changes.length} Tailored Swap${changes.length===1?"":"s"}</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Scope: ${scope==="week"?`Week ${activeWeek().week} only`:"Entire program"} · Originals are saved so you can revert anytime.</p>
+            </div>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+          <div class="p-3.5 overflow-y-auto space-y-1.5 scrollbar-thin">
+            ${sample.map((c) => `
+              <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="text-[var(--muted-foreground)]">Wk ${c.weekNum}:</span>
+                  <span style="text-decoration:line-through;color:var(--muted-foreground)">${esc(c.from)}</span>
+                  <span> → </span>
+                  <strong class="text-[var(--foreground)]">${esc(c.to)}</strong>
+                </div>
+                <span class="px-1.5 py-0.5 rounded soft-badge-warning">${esc(c.reason)}</span>
+              </div>`).join("")}
+            ${changes.length > sample.length ? `<p class="text-xs text-[var(--muted-foreground)] text-center pt-1">+ ${changes.length - sample.length} more matching swaps across remaining weeks</p>` : ""}
+          </div>
+          <div class="p-3.5 border-t border-[var(--border)] flex justify-end gap-2">
+            <button class="btn btn-secondary" id="mCancel">Cancel</button>
+            <button class="btn btn-primary" id="mApply">Apply ${changes.length} Swap${changes.length===1?"":"s"}</button>
+          </div>
+        </div>`);
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("mApply").onclick = () => {
+        applyTailorChanges(prog, changes);
+        saveState(); closeModal(); render();
+        toast(`Tailored ${changes.length} exercise${changes.length===1?"":"s"} to your setup!`);
+      };
+    }
+
     function render() {
       renderHeader();
       const root = document.getElementById("appRoot");
       if (state.activeTab === "builder") root.innerHTML = renderBuilder();
       else if (state.activeTab === "train") root.innerHTML = renderTrain();
+      else if (state.activeTab === "equipment") root.innerHTML = renderEquipment();
       else if (state.activeTab === "settings") root.innerHTML = renderSettings();
       else if (state.activeTab === "bank") root.innerHTML = renderBank();
       else root.innerHTML = renderOverview();
@@ -1952,6 +2935,82 @@ h1, h2, h3, p { margin: 0; }
     }
 
     function bindEvents() {
+
+      // How-To Guides & Warm-Up bindings
+      document.querySelectorAll("[data-howto-ex]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const [bi, ei] = btn.dataset.howtoEx.split(":").map(Number);
+          const day = activeWorkout();
+          const ex = day.blocks[bi].exercises[ei];
+          const prog = activeProgram();
+          const rec = calcRecWeight(prog, ex);
+          const extra = ex.useCalc
+            ? `${ex.setsReps} · Target ${rec} lbs · ${getZone(prog, ex.zone).label}`
+            : `${ex.setsReps} · ${ex.tempo || ""} ${ex.notes ? "· " + ex.notes : ""}`;
+          showHowToModalByName(ex.name, ex.tag, extra);
+        };
+      });
+      document.querySelectorAll("[data-howto-name]").forEach((btn) => {
+        btn.onclick = (e) => { e.stopPropagation(); showHowToModalByName(btn.dataset.howtoName); };
+      });
+      const wGuideBtn = document.getElementById("btnWorkoutGuide");
+      if (wGuideBtn) wGuideBtn.onclick = () => showWorkoutGuideModal(activeWorkout(), activeProgram());
+      const gotoTailorBtn = document.getElementById("btnGotoTailor");
+      if (gotoTailorBtn) gotoTailorBtn.onclick = () => { state.activeTab = "equipment"; saveState(); render(); };
+
+      // Equipment & Auto-Tailor bindings
+      document.querySelectorAll("[data-equip-key]").forEach((chk) => {
+        chk.onchange = () => {
+          const p = activeProgram();
+          ensureProfile(p);
+          const key = chk.dataset.equipKey;
+          const s = new Set(p.equipment);
+          if (chk.checked) s.add(key); else s.delete(key);
+          p.equipment = [...s];
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-equip-preset]").forEach((btn) => {
+        btn.onclick = () => {
+          const pr = GYM_PRESETS.find((x) => x.key === btn.dataset.equipPreset);
+          if (!pr) return;
+          const p = activeProgram();
+          ensureProfile(p);
+          p.equipment = [...pr.gear];
+          saveState(); render();
+          toast(`Selected "${pr.label}"`);
+        };
+      });
+      document.querySelectorAll("[data-joint-key]").forEach((chk) => {
+        chk.onchange = () => {
+          const p = activeProgram();
+          ensureProfile(p);
+          p.jointFilters[chk.dataset.jointKey] = chk.checked;
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-pref-lift]").forEach((sel) => {
+        sel.onchange = () => {
+          const p = activeProgram();
+          ensureProfile(p);
+          p.preferredLifts[sel.dataset.prefLift] = sel.value;
+          saveState(); render();
+        };
+      });
+      const tWkBtn = document.getElementById("btnTailorWeek");
+      if (tWkBtn) tWkBtn.onclick = () => showTailorPreviewModal("week");
+      const tAllBtn = document.getElementById("btnTailorAll");
+      if (tAllBtn) tAllBtn.onclick = () => showTailorPreviewModal("all");
+      const revBtn = document.getElementById("btnRevertTailor");
+      if (revBtn) revBtn.onclick = () => {
+        showConfirmModal("Restore original exercises?", "Reverts all auto-tailored swaps back to their original movements.", "Restore", () => {
+          const n = revertTailoredProgram(activeProgram());
+          saveState(); render();
+          toast(`Restored ${n} original exercise${n===1?"":"s"}`);
+        });
+      };
+
       // Week & Workout switching
       document.querySelectorAll("[data-select-week]").forEach((el) => {
         el.onclick = () => { state.activeWeekIdx = Number(el.dataset.selectWeek); state.activeWorkoutIdx = 0; saveState(); render(); };
