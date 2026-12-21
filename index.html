@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Conjugate Studio — Program Builder & VBT Logger</title>
+    <meta name="description" content="12-Week Conjugate Method program builder and offline workout logger with live 1RM + bar speed (VBT) weight recommendations." />
+  <meta name="theme-color" content="#1b263b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Conjugate" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <style>
+:root {
+  --background: #f1f5f9;
+  --content: #f8fafc;
+  --card: #ffffff;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #2563eb;
+  --success: #059669;
+  --warning: #d97706;
+  --error: #dc2626;
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #4f46e5;
+  --chart-5: #64748b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b1120;
+    --content: #0f172a;
+    --card: #131c31;
+    --card-border: #1e293b;
+    --border: #263248;
+    --foreground: #f1f5f9;
+    --muted-foreground: #94a3b8;
+    --placeholder: #64748b;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --secondary: #1e293b;
+    --secondary-foreground: #f1f5f9;
+    --accent: #60a5fa;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #f87171;
+    --chart-1: #3b82f6;
+    --chart-2: #14b8a6;
+    --chart-3: #f59e0b;
+    --chart-4: #818cf8;
+    --chart-5: #94a3b8;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+header.sticky {
+  padding-top: env(safe-area-inset-top);
+}
+button, input, select { font-family: inherit; }
+table { border-collapse: collapse; }
+h1, h2, h3, p { margin: 0; }
+
+/* Colors & Backgrounds */
+.bg-\[var\(--background\)\] { background: var(--background); }
+.bg-\[var\(--card\)\] { background: var(--card); }
+.bg-\[var\(--primary\)\] { background: var(--primary); }
+.bg-\[var\(--secondary\)\] { background: var(--secondary); }
+.bg-\[var\(--success\)\] { background: var(--success); }
+.bg-white { background: #ffffff; }
+.bg-white\/30 { background: rgba(255,255,255,0.3); }
+.text-\[var\(--foreground\)\] { color: var(--foreground); }
+.text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+.text-\[var\(--primary\)\] { color: var(--primary); }
+.text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+.text-\[var\(--error\)\] { color: var(--error); }
+.border { border: 1px solid var(--border); }
+.border-b { border-bottom: 1px solid var(--border); }
+.border-t { border-top: 1px solid var(--border); }
+.border-dashed { border-style: dashed; }
+.border-transparent { border-color: transparent; }
+.border-\[var\(--border\)\] { border-color: var(--border); }
+.border-\[var\(--primary\)\] { border-color: var(--primary); }
+.hover\:bg-\[var\(--secondary\)\]:hover { background: var(--secondary); }
+.hover\:border-\[var\(--primary\)\]:hover { border-color: var(--primary); }
+.hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+.accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+.accent-\[var\(--success\)\] { accent-color: var(--success); }
+
+/* Layout */
+.block { display: block; }
+.hidden { display: none; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.shrink-0 { flex-shrink: 0; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.sticky { position: sticky; }
+.fixed { position: fixed; }
+.top-0 { top: 0; }
+.z-40 { z-index: 40; }
+.z-50 { z-index: 50; }
+.overflow-hidden { overflow: hidden; }
+.overflow-x-auto { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.overflow-y-auto { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.whitespace-nowrap { white-space: nowrap; }
+.cursor-pointer { cursor: pointer; }
+.select-none { user-select: none; -webkit-user-select: none; }
+
+/* Sizing */
+.min-h-screen { min-height: 100vh; }
+.min-w-0 { min-width: 0; }
+.min-w-\[68px\] { min-width: 68px; }
+.min-w-\[130px\] { min-width: 130px; }
+.min-w-\[160px\] { min-width: 160px; }
+.min-w-\[180px\] { min-width: 180px; }
+.min-w-\[660px\] { min-width: 660px; }
+.min-w-\[700px\] { min-width: 700px; }
+.max-w-full { max-width: 100%; }
+.max-w-sm { max-width: 24rem; }
+.max-w-md { max-width: 28rem; }
+.max-w-lg { max-width: 32rem; }
+.max-w-6xl { max-width: 72rem; }
+.max-w-\[200px\] { max-width: 200px; }
+.max-w-\[205px\] { max-width: 205px; }
+.max-h-\[80vh\] { max-height: 80vh; }
+.w-full { width: 100%; }
+.w-1\.5 { width: 0.375rem; }
+.w-2 { width: 0.5rem; }
+.w-4 { width: 1rem; }
+.w-8 { width: 2rem; }
+.w-14 { width: 3.5rem; }
+.w-16 { width: 4rem; }
+.w-20 { width: 5rem; }
+.w-24 { width: 6rem; }
+.w-28 { width: 7rem; }
+.w-44 { width: 11rem; }
+.w-48 { width: 12rem; }
+.h-full { height: 100%; }
+.h-1 { height: 0.25rem; }
+.h-1\.5 { height: 0.375rem; }
+.h-2 { height: 0.5rem; }
+.h-4 { height: 1rem; }
+.h-8 { height: 2rem; }
+
+/* Spacing */
+.mx-auto { margin-left: auto; margin-right: auto; }
+.-mx-3 { margin-left: -0.75rem; margin-right: -0.75rem; }
+.my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+.ml-auto { margin-left: auto; }
+.mr-1 { margin-right: 0.25rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-3\.5 { padding: 0.875rem; }
+.p-4 { padding: 1rem; }
+.p-8 { padding: 2rem; }
+.p-10 { padding: 2.5rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.pt-1 { padding-top: 0.25rem; }
+.pt-2 { padding-top: 0.5rem; }
+.pt-2\.5 { padding-top: 0.625rem; }
+.pt-3 { padding-top: 0.75rem; }
+.pb-0 { padding-bottom: 0; }
+.pb-1 { padding-bottom: 0.25rem; }
+.pb-2 { padding-bottom: 0.5rem; }
+.pb-2\.5 { padding-bottom: 0.625rem; }
+.pb-16 { padding-bottom: 4rem; }
+.pl-6 { padding-left: 1.5rem; }
+.pr-2 { padding-right: 0.5rem; }
+.gap-0\.5 { gap: 0.125rem; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-x-2\.5 { column-gap: 0.625rem; }
+.gap-y-1 { row-gap: 0.25rem; }
+.space-y-1 > * + * { margin-top: 0.25rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-2\.5 > * + * { margin-top: 0.625rem; }
+.space-y-3 > * + * { margin-top: 0.75rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+
+/* Typography */
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.font-normal { font-weight: 400; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.leading-tight { line-height: 1.25; }
+.tracking-tight { letter-spacing: -0.025em; }
+.text-left { text-align: left; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.underline { text-decoration: underline; }
+.underline-offset-2 { text-underline-offset: 2px; }
+.antialiased { -webkit-font-smoothing: antialiased; }
+.opacity-70 { opacity: 0.7; }
+.opacity-80 { opacity: 0.8; }
+
+/* Borders, Radius, Shadow & Transitions */
+.rounded { border-radius: 0.25rem; }
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-full { border-radius: 9999px; }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.14), 0 4px 6px -4px rgba(0,0,0,0.1); }
+.shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.18), 0 8px 10px -6px rgba(0,0,0,0.12); }
+.transition-all { transition: all 0.2s ease; }
+.transition-colors { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+.duration-300 { transition-duration: 300ms; }
+
+/* Responsive sm: (>= 640px) */
+@media (min-width: 640px) {
+  .sm\:hidden { display: none; }
+  .sm\:inline { display: inline; }
+  .sm\:inline-flex { display: inline-flex; }
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:flex-nowrap { flex-wrap: nowrap; }
+  .sm\:items-center { align-items: center; }
+  .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm\:max-w-\[260px\] { max-width: 260px; }
+  .sm\:mx-0 { margin-left: 0; margin-right: 0; }
+  .sm\:ml-0 { margin-left: 0; }
+  .sm\:px-0 { padding-left: 0; padding-right: 0; }
+  .sm\:px-4 { padding-left: 1rem; padding-right: 1rem; }
+  .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+  .sm\:p-3 { padding: 0.75rem; }
+  .sm\:p-4 { padding: 1rem; }
+  .sm\:pl-0 { padding-left: 0; }
+  .sm\:w-32 { width: 8rem; }
+  .sm\:w-52 { width: 13rem; }
+  .sm\:w-56 { width: 14rem; }
+  .sm\:w-64 { width: 16rem; }
+}
+/* Responsive md: (>= 768px) */
+@media (min-width: 768px) {
+  .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Responsive lg: (>= 1024px) */
+@media (min-width: 1024px) {
+  .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* Prevent iOS Safari auto-zoom on form focus */
+@media (max-width: 639px) {
+  .field { font-size: 16px !important; }
+}
+</style>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .soft-badge-primary {
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+    }
+    .soft-badge-success {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+    }
+    .soft-badge-warning {
+      background: color-mix(in srgb, var(--warning) 15%, transparent);
+      color: var(--warning);
+    }
+    .soft-badge-error {
+      background: color-mix(in srgb, var(--error) 13%, transparent);
+      color: var(--error);
+    }
+    .soft-badge-c1 {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      color: var(--chart-1);
+    }
+    .soft-badge-c2 {
+      background: color-mix(in srgb, var(--chart-2) 14%, transparent);
+      color: var(--chart-2);
+    }
+    .soft-badge-c3 {
+      background: color-mix(in srgb, var(--chart-3) 14%, transparent);
+      color: var(--chart-3);
+    }
+    .soft-badge-c4 {
+      background: color-mix(in srgb, var(--chart-4) 14%, transparent);
+      color: var(--chart-4);
+    }
+    .soft-badge-c5 {
+      background: color-mix(in srgb, var(--chart-5) 14%, transparent);
+      color: var(--chart-5);
+    }
+    .field {
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.55rem;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+    .field::placeholder { color: var(--placeholder); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      border-radius: 0.5rem;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 0.38rem 0.7rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: color-mix(in srgb, var(--secondary) 80%, var(--foreground) 6%); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted-foreground);
+      border-color: transparent;
+    }
+    .btn-ghost:hover {
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
+      color: var(--foreground);
+    }
+    .btn-danger {
+      background: color-mix(in srgb, var(--error) 12%, transparent);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 25%, transparent);
+    }
+    .btn-danger:hover {
+      background: color-mix(in srgb, var(--error) 20%, transparent);
+    }
+    .btn-icon {
+      padding: 0.3rem;
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+    .tab-btn {
+      padding: 0.55rem 0.85rem;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+      border-radius: 9999px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 1rem;
+      backdrop-filter: blur(2px);
+    }
+    .toast-wrap {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+      padding: 0.55rem 0.85rem;
+      border-radius: 0.65rem;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      animation: fadeUp 0.18s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .strike-done {
+      text-decoration: line-through;
+      color: var(--muted-foreground);
+    }
+    .done-row {
+      background: color-mix(in srgb, var(--success) 7%, var(--card));
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Sticky Top App Header -->
+  <header class="sticky top-0 z-40 bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 pt-2.5 pb-0">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+        <!-- Brand + Program Picker -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 soft-badge-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"/>
+            </svg>
+          </div>
+          <div class="min-w-0 flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <span class="font-semibold tracking-tight text-sm whitespace-nowrap">Conjugate Studio</span>
+            <select id="programSelect" class="field max-w-[200px] sm:max-w-[260px] font-medium"></select>
+            <span id="saveIndicator" class="hidden sm:inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--success)]"></span>Saved
+            </span>
+          </div>
+        </div>
+
+        <!-- Program Actions -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnNewProgram" class="btn btn-primary" title="Create a new program">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="hidden sm:inline">New Program</span>
+            <span class="sm:hidden">New</span>
+          </button>
+          <button id="btnProgramMenu" class="btn btn-secondary btn-icon" title="Program options">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto scrollbar-thin -mx-3 px-3 sm:mx-0 sm:px-0" id="mainTabs">
+        <button class="tab-btn active" data-tab="builder">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+          Builder
+        </button>
+        <button class="tab-btn" data-tab="train">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Train &amp; Log
+        </button>
+        <button class="tab-btn" data-tab="settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+          1RMs &amp; Speed
+        </button>
+        <button class="tab-btn" data-tab="bank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Exercise Bank
+        </button>
+        <button class="tab-btn" data-tab="overview">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+          Overview &amp; Export
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Dropdown Menu for Program Options -->
+  <div id="programMenu" class="hidden fixed z-50 w-48 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg py-1.5 text-xs">
+    <button data-action="rename-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Rename Program</button>
+    <button data-action="dup-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Duplicate Program</button>
+    <button data-action="export-csv" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Export CSV (Sheets)</button>
+    <button data-action="export-json" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Export JSON Backup</button>
+    <div class="my-1 border-t border-[var(--border)]"></div>
+    <button data-action="del-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] text-[var(--error)] flex items-center gap-2">Delete Program</button>
+  </div>
+
+  <!-- Main App Workspace -->
+  <main id="appRoot" class="max-w-6xl mx-auto px-3 sm:px-5 py-4 space-y-4 pb-16"></main>
+
+  <!-- Modal Host -->
+  <div id="modalHost"></div>
+
+  <!-- Toast Host -->
+  <div id="toastHost" class="toast-wrap"></div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <script>
+    // =========================================================================
+    // SEED DATA (12-Week Conjugate Hypertrophy & Conditioning + Exercise Bank)
+    // =========================================================================
+    const COMPACT_SEED = {"weeks":[[1,"Meso 1: Foundation","Quad-Dominant","Chest & Pressing","Anti-Extension","3–5RM @ RPE 9",1,"Steady tempo + brisk rests",[["Day 1 — Max Effort Lower","Quad-Dominant + Anti-Extension Core","me_lower",[["compound","Primary Compounds","","",[[1,"High-Bar Pause Squat (2s pause)","ME Squat","Work up to 3–5RM","2–3 min","squat","sq",0.9,"heavy_me",0],[1,"Barbell Romanian Deadlift (RDL)","Hinge Supp","4 × 8","2 min","deadlift","dl",0.74,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Bulgarian Split Squat (DB)","Quads","3 × 10 / leg","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Seated Hamstring Curl","Hamstrings","3 × 12–15","45s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Leg Extension (2s squeeze)","Quads","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Standing Calf Raise","Calves","3 × 15","0s → B3","Full stretch","Controlled (2–3s ecc.)"],[0,"Ab Wheel Rollout","Core: Anti-Ext","3 × 10–12","60s","Ribs tucked","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"DB Walking Lunges","Metabolic","2–3 × 12 / leg","0s → C2","Continuous pace","Tall Braced Gait"],[0,"RKC Plank","Core: Anti-Ext","2–3 × 30s","60s","Max brace","Iso / Braced Hold"]]]]],["Day 2 — Max Effort Upper","Chest & Pressing + Anti-Extension Core","me_upper",[["compound","Primary Compounds","","",[[1,"Close-Grip Barbell Bench Press","ME Press","Work up to 3–5RM","2–3 min","bench","up",0.92,"heavy_me",0],[1,"Chest-Supported T-Bar / DB Row","Upper Back","4 × 8","90–120s","row","up",1.0,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Incline Dumbbell Bench Press","Chest","3 × 10–12","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Neutral-Grip Lat Pulldown","Lats","3 × 10–12","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Cable Chest Fly (mid-height)","Chest","3 × 15","0s → B2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"EZ-Bar Skull Crushers","Triceps","3 × 12","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Band Pull-Aparts","Rear Delts","3 × 20","60s","Controlled","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Incline Dumbbell Curl","Biceps","2–3 × 12","0s → C2","Full stretch","Brisk Metabolic"],[0,"Weighted Deadbug","Core: Anti-Ext","2–3 × 10 / side","45s","Low back glued","Iso / Braced Hold"]]]]],["Day 3 — Dynamic Effort Lower","Quad Speed + Anti-Extension Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (parallel, fast ascent)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"explosive",1],[1,"Conventional Speed Deadlift","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"explosive",1]]],["superset","Superset A","3 rounds","40s",[[0,"Leg Press (feet low/narrow)","Quads","3 × 12–15","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"DB Stiff-Leg Deadlift","Hamstrings","3 × 10–12","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Barbell Hip Thrust","Glutes","3 × 12","0s → B2","1s hold at top","Iso / Braced Hold"],[0,"Copenhagen Plank / Hip Adduction","Adductors","3 × 12–15 / side","0s → B3","Controlled","Iso / Braced Hold"],[0,"Long-Lever Plank","Core: Anti-Ext","3 × 35s","60s","Glutes squeezed","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Heels-Elevated Goblet Squat","Quads/Cond","3 × 15","0s → C2","No lockout rest","Brisk Metabolic"],[0,"Kettlebell Swing","Cond","3 × 20","60s","Crisp hip snap","Explosive / Crisp"]]]]],["Day 4 — Dynamic Effort Upper","Chest/Press Speed + Anti-Extension Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (rotate 3 grips / 3 sets)","Speed Bench","9 × 3","45s","bench","up",1.0,"explosive",1],[1,"Standing DB Overhead Press","Shoulders","4 × 8","90–120s","ohp","up",0.82,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Weighted/Deficit Push-Ups","Chest","3 × 12–15","0s → A2","Full ROM","Controlled (2–3s ecc.)"],[0,"Single-Arm Dumbbell Row","Lats","3 × 10 / arm","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Dumbbell Lateral Raise","Side Delts","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Cable Rope Pushdown","Triceps","3 × 15","0s → B3","Split rope","Explosive / Crisp"],[0,"Hammer Curl","Biceps","3 × 12","60s","Strict form","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Stability Ball Stir-the-Pot","Core: Anti-Ext","3 × 10 / dir","0s → C2","Zero hip sway","Brisk Metabolic"],[0,"Assault Bike / Rower Sprint","Cond","3 × 30s hard","45s","30s easy","Explosive / Crisp"]]]]]]],[2,"Meso 1: Foundation","Posterior Chain","Back & Width","Anti-Rotation","3RM @ RPE 9",2,"Add 1–2 reps on supersets",[["Day 1 — Max Effort Lower","Posterior Chain + Anti-Rotation Core","me_lower",[["compound","Primary Compounds","","",[[1,"Deficit Deadlift (1.5–2 in. deficit)","ME Deadlift","Work up to 3RM","2–3 min","deadlift","dl",0.9,"heavy_me",0],[1,"Front Squat (or Hack Squat)","Quad Supp","4 × 6–8","2 min","squat","sq",0.82,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"45° Weighted Back Extension","Posterior","3 × 12–15","0s → A2","Glute/ham bias","Controlled (2–3s ecc.)"],[0,"Reverse Lunge (DB)","Quads","3 × 10 / leg","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Lying Hamstring Curl","Hamstrings","3 × 12–15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Cable Pull-Through","Glutes","3 × 15","0s → B3","Full hip lock","Controlled (2–3s ecc.)"],[0,"Half-Kneeling Pallof Press","Core: Anti-Rot","3 × 12 / side","60s","2s hold","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Kettlebell Swing","Posterior/Cond","3 × 20","0s → C2","Explosive","Explosive / Crisp"],[0,"Single-Arm Suitcase Carry","Core: Anti-Rot","3 × 35 yds / side","45s","Tall torso","Tall Braced Gait"]]]]],["Day 2 — Max Effort Upper","Back & Width + Anti-Rotation Core","me_upper",[["compound","Primary Compounds","","",[[1,"Floor Press (Barbell)","ME Press","Work up to 3RM","2–3 min","bench","up",0.9,"heavy_me",0],[1,"Weighted Pull-Ups (or Chin-Ups)","Back Width","4 × 6–8","90–120s","row","up",1.15,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Meadows Row / Landmine Row","Back/Lats","3 × 10 / arm","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Flat Dumbbell Bench Press","Chest","3 × 10","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Straight-Arm Cable Pulldown","Lats","3 × 15","0s → B2","Squeeze lats","Controlled (2–3s ecc.)"],[0,"Chest-Supported Rear Delt Fly","Rear Delts","3 × 15","0s → B3","RPE 9","Controlled (2–3s ecc.)"],[0,"EZ-Bar Reverse Curl","Biceps","3 × 12","60s","Forearm/brachialis","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Face Pulls (external rotation)","Upper Back","3 × 20","0s → C2","RPE 8","Brisk Metabolic"],[0,"Plank Shoulder Taps","Core: Anti-Rot","3 × 12 / side","45s","No hip twist","Iso / Braced Hold"]]]]],["Day 3 — Dynamic Effort Lower","Posterior Speed + Anti-Rotation Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (wide stance)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"speed_strength",1],[1,"Sumo Speed Deadlift","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"speed_strength",1]]],["superset","Superset A","3 rounds","40s",[[0,"Good Morning (Safety Bar or BB)","Posterior","3 × 8–10","0s → A2","RPE 7.5–8","Controlled (2–3s ecc.)"],[0,"Sissy Squat / Leg Extension","Quads","3 × 12–15","45s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Glute-Ham Raise / Nordic Ecc.","Hamstrings","3 × 8–10","0s → B2","Controlled lower","Controlled (2–3s ecc.)"],[0,"Seated Calf Raise","Calves","3 × 15","0s → B3","2s bottom pause","Controlled (2–3s ecc.)"],[0,"Banded Bird-Dog","Core: Anti-Rot","3 × 10 / side","60s","2s hold","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Sled Drag (backward/forward)","Cond","3 × 40 yds","0s → C2","Steady drive","Brisk Metabolic"],[0,"DB Renegade Row (light)","Core: Anti-Rot","3 × 8 / side","60s","Square hips","Brisk Metabolic"]]]]],["Day 4 — Dynamic Effort Upper","Back Speed & Width + Anti-Rotation Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (rotate 3 grips / 3 sets)","Speed Bench","9 × 3","45s","bench","up",1.0,"speed_strength",1],[1,"Pendlay Row (explosive off floor)","Back Row","4 × 6–8","90–120s","row","up",1.0,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Wide-Grip Lat Pulldown","Lats","3 × 10–12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Weighted Dips (or Machine Dip)","Chest/Tri","3 × 8–12","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Dumbbell Shrug (2s hold)","Upper Back","3 × 15","0s → B2","RPE 8.5","Iso / Braced Hold"],[0,"Overhead Cable Triceps Ext","Triceps","3 × 12–15","0s → B3","Long head stretch","Controlled (2–3s ecc.)"],[0,"Preacher / Spider Curl","Biceps","3 × 12","60s","Strict peak","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Tall-Kneeling Cable Anti-Rot Hold","Core: Anti-Rot","3 × 25s / side","0s → C2","Brace hard","Iso / Braced Hold"],[0,"SkiErg / Battle Ropes","Cond","3 × 30s hard","45s","30s rest","Explosive / Crisp"]]]]]]],[3,"Meso 1: Foundation","Unilateral & Glutes","Shoulders & Triceps","Flexion & Hanging","1–3RM @ RPE 9–9.5",3,"Peak Wave 3 speed + crisp conditioning",[["Day 1 — Max Effort Lower","Unilateral & Glutes + Flexion Core","me_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (below parallel)","ME Squat","Work up to 1–3RM","2–3 min","squat","sq",0.92,"max_me",0],[1,"Barbell Hip Thrust (heavy)","Glute/Hinge","4 × 8","2 min","squat","sq",1.1,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Barbell/DB Step-Ups (box)","Unilateral","3 × 10 / leg","0s → A2","Drive thru heel","Controlled (2–3s ecc.)"],[0,"Single-Leg DB RDL","Glutes","3 × 10 / leg","45s","Balance & hinge","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Abductor Machine / Band Walk","Glutes/Abs","3 × 20","0s → B2","Burnout","Tall Braced Gait"],[0,"Single-Leg Hamstring Curl","Hamstrings","3 × 12 / leg","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Hanging Knee/Leg Raise","Core: Flexion","3 × 12–15","60s","Curl pelvis up","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Curtsy Lunge / Skater Squat","Cond/Glutes","2–3 × 10 / leg","0s → C2","Smooth tempo","Brisk Metabolic"],[0,"Rope Cable Crunch","Core: Flexion","2–3 × 15–20","45s","Round spine hard","Explosive / Crisp"]]]]],["Day 2 — Max Effort Upper","Shoulders & Triceps + Flexion Core","me_upper",[["compound","Primary Compounds","","",[[1,"Incline Barbell Bench Press (30°)","ME Press","Work up to 1–3RM","2–3 min","bench","up",0.82,"max_me",0],[1,"Standing Barbell Overhead Press","Shoulders","4 × 6","90–120s","ohp","up",1.0,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"JM Press (EZ-Bar or BB)","Triceps","3 × 8–10","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Seated Cable Row (wide handle)","Upper Back","3 × 12","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Cable Lateral Raise","Side Delts","3 × 15 / arm","0s → B2","Constant tension","Controlled (2–3s ecc.)"],[0,"Rolling Dumbbell Extensions","Triceps","3 × 12","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Incline Y-T-W Raises (light)","Rear Delts","3 × 8 each","60s","Scapular control","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Reverse Crunch (bench/floor)","Core: Flexion","3 × 15","0s → C2","Slow eccentric","Brisk Metabolic"],[0,"DB Push Press (light/fast)","Cond","3 × 12","45s","Drive cardio","Explosive / Crisp"]]]]],["Day 3 — Dynamic Effort Lower","Glute/Hip Power + Flexion Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (parallel, Wave 3)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"strength_speed",1],[1,"Conventional Speed Deadlift","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"strength_speed",1]]],["superset","Superset A","3 rounds","40s",[[0,"Rear-Foot-Elevated Split Squat","Unilateral","3 × 10 / leg","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Single-Leg Hip Thrust","Glutes/Hams","3 × 12 / leg","45s","Squeeze top","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Goblet Reverse Lunge","Quads","3 × 12 / leg","0s → B2","RPE 8","Controlled (2–3s ecc.)"],[0,"Single-Leg Standing Calf Raise","Calves","3 × 12 / leg","0s → B3","Pause top/bottom","Controlled (2–3s ecc.)"],[0,"Garhammer Raise / Captain's Chair","Core: Flexion","3 × 12–15","60s","Strict pelvis tuck","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Broad Jumps / Box Jump (low)","Cond","3 × 6","0s → C2","Full stick","Explosive / Crisp"],[0,"Kettlebell Clean & Press","Cond","3 × 8 / side","60s","Brisk pace","Explosive / Crisp"]]]]],["Day 4 — Dynamic Effort Upper","Delt/Lockout Speed + Flexion Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 3, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"strength_speed",1],[1,"Push Press (Barbell)","Shoulders","4 × 6","90–120s","ohp","up",1.18,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Weighted Bench / Parallel Dips","Triceps","3 × 10–12","0s → A2","Upright torso","Controlled (2–3s ecc.)"],[0,"Chin-Ups (neutral or supinated)","Back","3 × 8–10","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Seated DB Arnold Press","Delts","3 × 10–12","0s → B2","Smooth rotation","Controlled (2–3s ecc.)"],[0,"V-Bar Cable Pushdown","Triceps","3 × 15","0s → B3","Full lockout","Controlled (2–3s ecc.)"],[0,"Cable Crunch (heavy)","Core: Flexion","3 × 15","60s","Control negative","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Cross-Body Hammer Curl","Biceps","2–3 × 12 / arm","0s → C2","Strict","Brisk Metabolic"],[0,"Burpees / Slam Ball Slams","Cond","2–3 × 30s hard","45s","All-out effort","Explosive / Crisp"]]]]]]],[4,"Meso 1: Foundation","Total Lower Power","Upper Hypertrophy","Carries & Stability","3–5RM (mini-deload opt.)",1,"Wave 1 reset; loaded carries focus",[["Day 1 — Max Effort Lower","Total Lower Power + Carries","me_lower",[["compound","Primary Compounds","","",[[1,"High-Handle Trap Bar Deadlift","ME Deadlift","Work up to 3–5RM","2–3 min","deadlift","dl",1.05,"heavy_me",0],[1,"Safety Bar / High-Bar Back Squat","Quad Supp","4 × 6–8","2 min","squat","sq",0.94,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Hack Squat / Belt Squat","Quads","3 × 10–12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Seated Hamstring Curl","Hamstrings","3 × 12–15","45s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"45° Back Extension (band/plate)","Glutes/Hams","3 × 12–15","0s → B2","Smooth","Controlled (2–3s ecc.)"],[0,"Leg Press Calf Press","Calves","3 × 15–20","0s → B3","Full stretch","Controlled (2–3s ecc.)"],[0,"Heavy Farmer's Carry","Core: Carry","3 × 40 yds","60s","Tight traps/brace","Tall Braced Gait"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Sled Push (moderate-heavy)","Cond","2–3 × 30 yds","0s → C2","Low drive angle","Brisk Metabolic"],[0,"Overhead Waiter Walk (KB)","Core: Carry","2–3 × 25 yds / side","60s","Locked elbow","Tall Braced Gait"]]]]],["Day 2 — Max Effort Upper","Upper Hypertrophy + Carries","me_upper",[["compound","Primary Compounds","","",[[1,"1-Board or Pin Bench (mid-range)","ME Press","Work up to 3–5RM","2–3 min","bench","up",1.04,"heavy_me",0],[1,"Bent-Over Barbell Row","Back Supp","4 × 8","90–120s","row","up",1.0,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Low-Incline DB Press (15°)","Chest","3 × 10–12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Close-Grip Pulldown","Lats","3 × 10–12","45s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Machine / DB Lateral Raise","Delts","3 × 15–20","0s → B2","Drop last set opt.","Controlled (2–3s ecc.)"],[0,"EZ-Bar Bicep Curl","Arms","3 × 12","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Overhead Rope Extension","Triceps","3 × 12–15","60s","RPE 8.5","Explosive / Crisp"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Mixed Rack + Suitcase Carry","Core: Carry","2–3 × 30 yds / side","0s → C2","Zero lean","Tall Braced Gait"],[0,"Cable Face Pulls","Upper Back","2–3 × 20","45s","Squeeze rear delts","Brisk Metabolic"]]]]],["Day 3 — Dynamic Effort Lower","Total Lower Speed + Carries","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 1 reset, swap bar)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"explosive",1],[1,"Trap Bar / Conv. Speed Pull","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"explosive",1]]],["superset","Superset A","3 rounds","40s",[[0,"Walking DB Lunges","Quads","3 × 12 / leg","0s → A2","RPE 8","Tall Braced Gait"],[0,"DB Romanian Deadlift","Hams","3 × 10–12","45s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Glute Bridge / Hip Thrust","Glutes","3 × 12–15","0s → B2","Pause top","Controlled (2–3s ecc.)"],[0,"DB/BB Power Shrugs","Upper Back","3 × 12–15","0s → B3","Explosive","Explosive / Crisp"],[0,"Front-Rack KB March","Core: Carry","3 × 30s","60s","Tall posture","Tall Braced Gait"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Air Bike / Rowing Intervals","Cond","3 × 40s mod-hard","45s","20s rest","Brisk Metabolic"],[0,"Sandbag / Plate Bear Hug Carry","Core: Carry","3 × 35 yds","60s","Crush core","Tall Braced Gait"]]]]],["Day 4 — Dynamic Effort Upper","Hypertrophy Speed + Carries","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 1 reset, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"explosive",1],[1,"Seated Dumbbell Overhead Press","Shoulders","4 × 8–10","90–120s","ohp","up",0.82,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Pec Deck / Cable Crossover","Chest","3 × 12–15","0s → A2","Deep stretch","Controlled (2–3s ecc.)"],[0,"Chest-Supported DB Row","Mid-Back","3 × 12","45s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Skull Crushers (DB)","Triceps","3 × 12","0s → B2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Incline Alternating DB Curl","Biceps","3 × 12 / arm","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Band Face Pull-Apart","Rear Delts","3 × 20","60s","Controlled","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Bottoms-Up KB Carry","Core: Carry","2–3 × 25 yds / side","0s → C2","Grip & shoulder","Tall Braced Gait"],[0,"Mountain Climbers / Jump Rope","Cond","2–3 × 45s","45s","High tempo","Explosive / Crisp"]]]]]]],[5,"Meso 2: Strength & Density","Quad-Dominant","Chest & Pressing","Anti-Extension","3RM @ RPE 9",2,"Shorter rest (30–40s on SS)",[["Day 1 — Max Effort Lower","Quad-Dominant + Anti-Extension Core","me_lower",[["compound","Primary Compounds","","",[[1,"Front Squat (Barbell)","ME Squat","Work up to 3RM","2–3 min","squat","sq",0.82,"heavy_me",0],[1,"Snatch-Grip or Wide-Grip RDL","Hinge Supp","4 × 8","2 min","deadlift","dl",0.7,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Heels-Elevated Hack / Pendulum Sq","Quads","3 × 10–12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Lying Hamstring Curl (slow ecc.)","Hamstrings","3 × 10–12","40s","3s negative","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Spanish Squat / Wall Sit w/ Load","Quads","3 × 45s","0s → B2","Quad burn","Iso / Braced Hold"],[0,"Standing Calf Raise (pause)","Calves","3 × 15","0s → B3","2s bottom","Controlled (2–3s ecc.)"],[0,"Bodysaw (TRX/Sliders)","Core: Anti-Ext","3 × 10–12","50s","No low-back sag","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Sled Push (fast light-mod)","Cond/Quads","3 × 30 yds","0s → C2","Quick turnover","Brisk Metabolic"],[0,"Hollow Body Hold","Core: Anti-Ext","3 × 30s","45s","Lower back flat","Iso / Braced Hold"]]]]],["Day 2 — Max Effort Upper","Chest & Pressing + Anti-Extension Core","me_upper",[["compound","Primary Compounds","","",[[1,"Pause Competition Bench (2s pause)","ME Press","Work up to 3RM","2–3 min","bench","up",0.92,"heavy_me",0],[1,"Single-Arm Cable / Chest-Supp Row","Back Supp","4 × 8 / side","90s","row","up",1.0,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Flat DB Press (3s eccentric)","Chest","3 × 8–10","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Weighted Chin-Ups (or Pulldown)","Lats","3 × 8–10","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Incline Cable Fly","Chest","3 × 15","0s → B2","Peak squeeze","Controlled (2–3s ecc.)"],[0,"Overhead EZ-Bar Extension","Triceps","3 × 10–12","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Bent-Over Rear Delt Fly (DB)","Rear Delts","3 × 15–20","50s","Pinky slightly up","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Cable Rope Bicep Curl","Arms","2–3 × 15","0s → C2","Continuous","Explosive / Crisp"],[0,"Ab Wheel (standing ecc. or knees)","Core: Anti-Ext","2–3 × 10","45s","Strict brace","Brisk Metabolic"]]]]],["Day 3 — Dynamic Effort Lower","Quad Speed + Anti-Extension Core","de_lower",[["compound","Primary Compounds","","",[[1,"Pause Box Squat (Wave 2)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"speed_strength",1],[1,"Conventional Speed Deadlift","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"speed_strength",1]]],["superset","Superset A","3 rounds","40s",[[0,"Bulgarian Split Squat (quad bias)","Quads","3 × 10 / leg","0s → A2","Upright torso","Controlled (2–3s ecc.)"],[0,"Good Morning (DB or BB)","Hams","3 × 10","40s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Leg Extension (1.5 reps)","Quads","3 × 12","0s → B2","Deep burn","Controlled (2–3s ecc.)"],[0,"Banded Glute Bridge","Glutes","3 × 15–20","0s → B3","Explosive","Explosive / Crisp"],[0,"Weighted Plank (pull-through opt.)","Core: Anti-Ext","3 × 35–40s","50s","Tight core","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Jump Squat (bodyweight, crisp)","Cond","3 × 8","0s → C2","Soft landing","Explosive / Crisp"],[0,"Row Erg / Bike Sprint","Cond","3 × 30s hard","45s","30s rest","Explosive / Crisp"]]]]],["Day 4 — Dynamic Effort Upper","Chest Speed + Anti-Extension Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 2, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"speed_strength",1],[1,"Weighted Chest Dips (slight lean)","Press/Chest","4 × 8–10","90–120s","bench","up",0.95,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Low-to-High Cable Fly","Chest","3 × 12–15","0s → A2","Upper chest","Controlled (2–3s ecc.)"],[0,"Inverted Row (feet elevated)","Back","3 × 12–15","40s","Squeeze scaps","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"DB Lateral Raise (1s pause)","Side Delts","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Straight-Bar Cable Pushdown","Triceps","3 × 12–15","0s → B3","RPE 9","Controlled (2–3s ecc.)"],[0,"Cross-Body Hammer Curl","Biceps","3 × 12 / arm","50s","Strict","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Swiss Ball Pike or Rollout","Core: Anti-Ext","3 × 10–12","0s → C2","Slow control","Brisk Metabolic"],[0,"Plyo / Speed Push-Ups + Jacks","Cond","3 × 30s","45s","Fast tempo","Brisk Metabolic"]]]]]]],[6,"Meso 2: Strength & Density","Posterior Chain","Back & Thickness","Anti-Rotation","1–3RM @ RPE 9–9.5",3,"Heavy hinge + crisp speed",[["Day 1 — Max Effort Lower","Posterior Chain + Anti-Rotation Core","me_lower",[["compound","Primary Compounds","","",[[1,"Sumo Deadlift (or Conv. vs bands)","ME Deadlift","Work up to 1–3RM","2–3 min","deadlift","dl",1.0,"max_me",0],[1,"Pause Back Squat (2s pause)","Quad Supp","4 × 6","2 min","squat","sq",0.9,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Barbell Stiff-Leg Deadlift","Posterior","3 × 8–10","0s → A2","Deep stretch","Controlled (2–3s ecc.)"],[0,"Leg Press (high/wide foot)","Quads","3 × 12–15","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Glute-Ham Raise / Stability Curl","Hamstrings","3 × 10–12","0s → B2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Cable Pull-Through","Glutes","3 × 15","0s → B3","Squeeze hard","Controlled (2–3s ecc.)"],[0,"Cable Pallof Press w/ Hold","Core: Anti-Rot","3 × 12 / side","50s","2s iso","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Double KB Clean & Hinge","Posterior/Cond","3 × 10","0s → C2","Crisp hips","Explosive / Crisp"],[0,"Single-Arm Suitcase Carry","Core: Anti-Rot","3 × 40 yds / side","45s","Heavy, upright","Tall Braced Gait"]]]]],["Day 2 — Max Effort Upper","Back & Thickness + Anti-Rotation Core","me_upper",[["compound","Primary Compounds","","",[[1,"Swiss Bar / Neutral-Grip Bench","ME Press","Work up to 1–3RM","2–3 min","bench","up",0.94,"max_me",0],[1,"Barbell Pendlay / Yates Row","Back Thick","4 × 6–8","90–120s","row","up",1.0,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Seal Row / Chest-Supp DB Row","Back Thick","3 × 10","0s → A2","Pause at chest","Controlled (2–3s ecc.)"],[0,"Incline DB Press (neutral grip)","Chest","3 × 10","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Rear Delt Cable Cross-Pull","Upper Back","3 × 15","0s → B2","Full contraction","Controlled (2–3s ecc.)"],[0,"Barbell / Trap Bar Shrug","Traps","3 × 12–15","0s → B3","2s hold","Iso / Braced Hold"],[0,"EZ-Bar Strict Curl","Biceps","3 × 10–12","50s","No swing","Explosive / Crisp"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"DB Pullover (stretch)","Lats","2–3 × 12–15","0s → C2","Deep rib stretch","Brisk Metabolic"],[0,"Landmine Anti-Rotation Press","Core: Anti-Rot","2–3 × 10 / side","45s","Zero torso twist","Brisk Metabolic"]]]]],["Day 3 — Dynamic Effort Lower","Posterior Speed + Anti-Rotation Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 3, wide)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"strength_speed",1],[1,"Sumo Speed Deadlift (Wave 3)","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"strength_speed",1]]],["superset","Superset A","3 rounds","40s",[[0,"45° Back Extension (heavy)","Posterior","3 × 12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"DB Walking Lunges","Quads","3 × 10 / leg","40s","Controlled","Tall Braced Gait"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Seated Hamstring Curl","Hamstrings","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Seated Calf Raise","Calves","3 × 15–20","0s → B3","Full ROM","Controlled (2–3s ecc.)"],[0,"Side Plank w/ Top-Leg Lift","Core: Anti-Rot","3 × 30s / side","50s","Stacked hips","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Kettlebell Swing (heavy)","Cond","3 × 15–20","0s → C2","Explosive","Explosive / Crisp"],[0,"Half-Kneeling Cable Chop (resist)","Core: Anti-Rot","3 × 10 / side","45s","Slow return","Brisk Metabolic"]]]]],["Day 4 — Dynamic Effort Upper","Back Speed + Anti-Rotation Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 3, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"strength_speed",1],[1,"Weighted Pull-Ups (or Chest Row)","Back Pull","4 × 6–8","90–120s","row","up",1.15,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Single-Arm Cable Pulldown","Lats","3 × 12 / arm","0s → A2","Full stretch","Controlled (2–3s ecc.)"],[0,"Incline Barbell Speed/Rep Press","Chest/Tri","3 × 10","40s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Face Pulls (heavy rope)","Rear Delts","3 × 15–20","0s → B2","Hold 1s","Iso / Braced Hold"],[0,"Dumbbell Kickback / Cable Ext","Triceps","3 × 12–15","0s → B3","Lockout hold","Iso / Braced Hold"],[0,"Incline Hammer Curl","Biceps","3 × 12","50s","Full ROM","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Single-Arm Plank Drag (KB/DB)","Core: Anti-Rot","3 × 8 / side","0s → C2","Steady hips","Iso / Braced Hold"],[0,"Battle Ropes / Concept2 Row","Cond","3 × 30s hard","45s","30s rest","Explosive / Crisp"]]]]]]],[7,"Meso 2: Strength & Density","Unilateral & Glutes","Shoulders & Triceps","Flexion & Rotational","3RM @ RPE 9",1,"Wave 1 reset; metabolic giant sets",[["Day 1 — Max Effort Lower","Unilateral & Glutes + Flexion/Rot Core","me_lower",[["compound","Primary Compounds","","",[[1,"Cambered / SSB / High-Bar Box Sq","ME Squat","Work up to 3RM","2–3 min","squat","sq",0.92,"heavy_me",0],[1,"Deficit Reverse Lunge (BB/DB)","Unilat Supp","4 × 8 / leg","90–120s","squat","sq",0.48,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"B-Stance Barbell Hip Thrust","Glutes","3 × 10 / leg","0s → A2","Squeeze top","Controlled (2–3s ecc.)"],[0,"Single-Leg RDL (DB/KB)","Hamstrings","3 × 10 / leg","40s","Slow hinge","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Weighted Box Step-Up","Quads/Glutes","3 × 10 / leg","0s → B2","No push-off","Controlled (2–3s ecc.)"],[0,"Wide Goblet Squat (pulse)","Adductors","3 × 12","0s → B3","Bottom bounce","Controlled (2–3s ecc.)"],[0,"Hanging Oblique Knee Raise","Core: Flex/Rot","3 × 10 / side","50s","Curl ribs to hip","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Lateral Sled Drag / Skater Hops","Cond","3 × 20s / side","0s → C2","Athletic pace","Brisk Metabolic"],[0,"Weighted Cable Crunch","Core: Flexion","3 × 15","45s","Hard crunch","Brisk Metabolic"]]]]],["Day 2 — Max Effort Upper","Shoulders & Triceps + Flexion/Rot Core","me_upper",[["compound","Primary Compounds","","",[[1,"High-Incline Bench (45°)","ME Press","Work up to 3RM","2–3 min","bench","up",0.72,"heavy_me",0],[1,"Pin Press (4 in. off chest) or Dip","Lockout/Tri","4 × 6","90–120s","bench","up",0.95,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Seated Barbell/DB Overhead Press","Shoulders","3 × 8–10","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Chest-Supported Row (wide)","Upper Back","3 × 12","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Leaning Cable Lateral Raise","Side Delts","3 × 15 / arm","0s → B2","Deep stretch","Controlled (2–3s ecc.)"],[0,"Close-Grip Push-Up (feet up)","Triceps","3 × 12–15","0s → B3","Near failure","Controlled (2–3s ecc.)"],[0,"Cable Woodchop (high-to-low)","Core: Rot","3 × 12 / side","50s","Pivot back foot","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Plate Front Raise + Halo","Shoulders","2–3 × 10","0s → C2","Smooth","Brisk Metabolic"],[0,"Toes-to-Bar / Hanging Leg Raise","Core: Flexion","2–3 × 10–12","45s","Control swing","Explosive / Crisp"]]]]],["Day 3 — Dynamic Effort Lower","Glute/Unilat Speed + Flexion/Rot Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 1, fast)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"explosive",1],[1,"Block Pull (2–3 in., fast)","Speed Pull","8 × 1","30–45s","deadlift","dl",1.05,"explosive",1]]],["superset","Superset A","3 rounds","40s",[[0,"Kas Glute Bridge (barbell)","Glutes","3 × 12–15","0s → A2","Short ROM burn","Controlled (2–3s ecc.)"],[0,"Lateral Lunge (goblet hold)","Unilateral","3 × 10 / leg","40s","Sit into hip","Iso / Braced Hold"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Single-Leg Lying Ham Curl","Hams","3 × 12 / leg","0s → B2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Donkey / Leg Press Calf Raise","Calves","3 × 15","0s → B3","Full stretch","Controlled (2–3s ecc.)"],[0,"Bicycle Crunch (slow 2s hold)","Core: Flex/Rot","3 × 12 / side","50s","Shoulder to knee","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Split-Squat Jumps (alt.)","Cond","3 × 10 / leg","0s → C2","Soft catch","Explosive / Crisp"],[0,"MB Rotational Slam","Cond","3 × 8 / side","45s","Max power","Explosive / Crisp"]]]]],["Day 4 — Dynamic Effort Upper","Delt/Tri Speed + Flexion/Rot Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 1, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"explosive",1],[1,"Z-Press or Standing DB OHP","Shoulders","4 × 8","90–120s","ohp","up",0.88,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"EZ-Bar Skull Crusher (to forehead)","Triceps","3 × 10–12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Neutral-Grip Lat Pulldown","Back","3 × 12","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"DB Upright Row (wide, to chest)","Delts","3 × 12–15","0s → B2","Lead w/ elbows","Controlled (2–3s ecc.)"],[0,"Dual-Rope Pushdown","Triceps","3 × 15","0s → B3","Full flare","Explosive / Crisp"],[0,"Cable Curl (straight bar)","Biceps","3 × 12–15","50s","Strict","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Russian Twist (weighted, slow)","Core: Rot","3 × 12 / side","0s → C2","Rotate sternum","Brisk Metabolic"],[0,"DB Thruster (light/mod)","Cond","3 × 12","45s","Cardio spike","Explosive / Crisp"]]]]]]],[8,"Meso 2: Strength & Density","Total Lower Power","Upper Density","Carries & Bracing","1–3RM (deload opt. on C)",2,"Peak density; optional mini-deload",[["Day 1 — Max Effort Lower","Total Lower Power + Carries","me_lower",[["compound","Primary Compounds","","",[[1,"2-in. Block Pull / Rack Pull","ME Deadlift","Work up to 1–3RM","2–3 min","deadlift","dl",1.05,"max_me",0],[1,"High-Bar Back Squat (tempo 3-1-0)","Quad Supp","4 × 6","2 min","squat","sq",0.95,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Belt Squat or Leg Press","Quads","3 × 12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"DB Romanian Deadlift","Hams","3 × 10–12","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"45° Back Extension","Posterior","3 × 15","0s → B2","Controlled","Controlled (2–3s ecc.)"],[0,"Standing Calf Raise","Calves","3 × 15–20","0s → B3","Pause top","Controlled (2–3s ecc.)"],[0,"Trap Bar / DB Farmer's Carry","Core: Carry","3 × 40 yds","60s","Heavy","Tall Braced Gait"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Prowler / Sled Push","Cond","2–3 × 40 yds","0s → C2","Strong drive","Brisk Metabolic"],[0,"Single-KB Overhead Carry","Core: Carry","2–3 × 25 yds / side","45s","Braced ribs","Tall Braced Gait"]]]]],["Day 2 — Max Effort Upper","Upper Density + Carries","me_upper",[["compound","Primary Compounds","","",[[1,"2-Board Press or Slingshot Bench","ME Press","Work up to 1–3RM","2–3 min","bench","up",1.1,"max_me",0],[1,"Kroc Row (heavy DB row)","Back Row","4 × 8–10 / arm","90s","row","up",0.55,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Weighted Dips (deep stretch)","Chest","3 × 10","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Wide-Grip Seated Cable Row","Back","3 × 12","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"DB Lateral Raise","Delts","3 × 15","0s → B2","Strict","Controlled (2–3s ecc.)"],[0,"Overhead Cable Extension","Triceps","3 × 12–15","0s → B3","Stretch","Controlled (2–3s ecc.)"],[0,"Hammer Curl (alternating)","Biceps","3 × 12 / arm","50s","RPE 8.5","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Mixed Carry (R=OH, L=Suitcase)","Core: Carry","2–3 × 30 yds / side","0s → C2","Swap hands","Tall Braced Gait"],[0,"Band Pull-Aparts (high rep)","Upper Back","2–3 × 25","45s","Burnout","Brisk Metabolic"]]]]],["Day 3 — Dynamic Effort Lower","Total Lower Speed + Carries","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 2)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"speed_strength",1],[1,"Trap Bar Speed Pull (Wave 2)","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"speed_strength",1]]],["superset","Superset A","3 rounds","40s",[[0,"Bulgarian Split Squat","Quads","3 × 10 / leg","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Barbell Hip Thrust","Glutes","3 × 12","40s","1s squeeze","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Lying Hamstring Curl","Hams","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Barbell Power Shrug","Traps/Grip","3 × 12","0s → B3","Explosive","Explosive / Crisp"],[0,"Dual-KB Front Rack Walk","Core: Carry","3 × 35 yds","50s","Elbows up","Tall Braced Gait"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Bike / Row Sprint","Cond","3 × 30s all-out","45s","30s easy","Explosive / Crisp"],[0,"Sandbag / Plate Hug Carry","Core: Carry","3 × 40 yds","60s","Tight brace","Tall Braced Gait"]]]]],["Day 4 — Dynamic Effort Upper","Upper Density Speed + Carries","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 2, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"speed_strength",1],[1,"Push Press (Barbell)","Shoulders","4 × 6","90–120s","ohp","up",1.18,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Incline DB Fly/Press Hybrid","Chest","3 × 12","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Pull-Ups (weighted or BW)","Lats","3 × 10","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Reverse Pec Deck / Rear Fly","Rear Delts","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Triceps Rope Pushdown","Triceps","3 × 15","0s → B3","Drop set last","Explosive / Crisp"],[0,"EZ-Bar Preacher Curl","Biceps","3 × 12","50s","RPE 9","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Bottoms-Up KB Walk","Core: Carry","2–3 × 25 yds / side","0s → C2","Core + cuff","Tall Braced Gait"],[0,"Battle Ropes / Shadowboxing","Cond","2–3 × 45s","45s","High output","Explosive / Crisp"]]]]]]],[9,"Meso 3: Peak & Definition","Quad-Dominant","Chest & Pressing","Anti-Extension","3RM @ RPE 9.5",3,"Sharp speed + lean conditioning",[["Day 1 — Max Effort Lower","Quad-Dominant + Anti-Extension Core","me_lower",[["compound","Primary Compounds","","",[[1,"Tempo High-Bar Squat (3s down)","ME Squat","Work up to 3RM","2–3 min","squat","sq",0.9,"heavy_me",0],[1,"Deficit RDL (standing on plate)","Hinge Supp","4 × 6–8","2 min","deadlift","dl",0.68,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Hack Squat (close stance, deep)","Quads","3 × 10–12","0s → A2","RPE 9","Controlled (2–3s ecc.)"],[0,"Seated Hamstring Curl","Hams","3 × 12–15","35s","Myo-style last","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Leg Extension","Quads","3 × 15","0s → B2","2s hold","Iso / Braced Hold"],[0,"Standing Calf Raise","Calves","3 × 15","0s → B3","Deep stretch","Controlled (2–3s ecc.)"],[0,"Ab Wheel Rollout (weighted/slow)","Core: Anti-Ext","3 × 10–12","45s","3s out","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Heels-Elevated Goblet Squat","Cond/Quads","3 × 20","0s → C2","Constant burn","Brisk Metabolic"],[0,"RKC Plank","Core: Anti-Ext","3 × 35s","45s","Max tension","Iso / Braced Hold"]]]]],["Day 2 — Max Effort Upper","Chest & Pressing + Anti-Extension Core","me_upper",[["compound","Primary Compounds","","",[[1,"Close-Grip Pause Bench (1s)","ME Press","Work up to 3RM","2–3 min","bench","up",0.92,"heavy_me",0],[1,"Chest-Supported T-Bar Row","Upper Back","4 × 8","90s","row","up",1.0,"controlled",0]]],["superset","Superset A","3 rounds","40s",[[0,"Low-Incline DB Press (heavy)","Chest","3 × 8–10","0s → A2","RPE 9","Controlled (2–3s ecc.)"],[0,"Weighted Neutral-Grip Pull-Up","Lats","3 × 8–10","35s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Cable Fly (pause at midline)","Chest","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"JM Press or Skull Crusher","Triceps","3 × 10–12","0s → B3","RPE 9","Controlled (2–3s ecc.)"],[0,"Band Pull-Aparts (heavy)","Rear Delts","3 × 20","45s","Crisp","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Incline DB Curl (drop set last)","Biceps","2–3 × 12","0s → C2","Full stretch","Brisk Metabolic"],[0,"Weighted Deadbug","Core: Anti-Ext","2–3 × 10 / side","45s","Strict","Iso / Braced Hold"]]]]],["Day 3 — Dynamic Effort Lower","Quad Speed + Anti-Extension Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 3, fast)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"strength_speed",1],[1,"Conventional Speed Deadlift","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"strength_speed",1]]],["superset","Superset A","3 rounds","40s",[[0,"Leg Press (narrow/low)","Quads","3 × 15","0s → A2","No lockout rest","Controlled (2–3s ecc.)"],[0,"DB Stiff-Leg Deadlift","Hams","3 × 10–12","35s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Barbell Hip Thrust","Glutes","3 × 12","0s → B2","Pause top","Controlled (2–3s ecc.)"],[0,"Copenhagen Plank / Adductor","Adductors","3 × 15 / side","0s → B3","Controlled","Iso / Braced Hold"],[0,"Long-Lever Plank","Core: Anti-Ext","3 × 40s","45s","Hard brace","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Sled Push (fast sprint)","Cond","3 × 25 yds","0s → C2","All-out","Explosive / Crisp"],[0,"KB Swing","Cond","3 × 20","45s","Crisp snap","Explosive / Crisp"]]]]],["Day 4 — Dynamic Effort Upper","Chest Speed + Anti-Extension Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 3, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"strength_speed",1],[1,"Standing Barbell OHP","Shoulders","4 × 6–8","90–120s","ohp","up",1.0,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Deficit Push-Ups (tempo/weight)","Chest","3 × 15","0s → A2","Near failure","Controlled (2–3s ecc.)"],[0,"Single-Arm DB Row","Back","3 × 10 / arm","35s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Cable Lateral Raise","Side Delts","3 × 15 / arm","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Rope Pushdown (flare out)","Triceps","3 × 15","0s → B3","RPE 9","Explosive / Crisp"],[0,"Hammer Curl","Biceps","3 × 12","45s","Strict","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Bodysaw / Stir-the-Pot","Core: Anti-Ext","3 × 10–12","0s → C2","No sag","Brisk Metabolic"],[0,"Assault Bike Sprint","Cond","3 × 30s hard","45s","30s rest","Explosive / Crisp"]]]]]]],[10,"Meso 3: Peak & Definition","Posterior Chain","Back & Width","Anti-Rotation","1–3RM @ RPE 9.5",1,"Wave 1 speed reset; crisp density",[["Day 1 — Max Effort Lower","Posterior Chain + Anti-Rotation Core","me_lower",[["compound","Primary Compounds","","",[[1,"Paused Deadlift (1s off floor)","ME Deadlift","Work up to 1–3RM","2–3 min","deadlift","dl",0.9,"max_me",0],[1,"Front Squat (or Hack Squat)","Quad Supp","4 × 6","2 min","squat","sq",0.82,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Good Morning (BB or SSB)","Posterior","3 × 8–10","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Walking DB Lunges","Quads","3 × 12 / leg","35s","RPE 8.5","Tall Braced Gait"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Glute-Ham Raise / Lying Curl","Hamstrings","3 × 12","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Cable Pull-Through","Glutes","3 × 15","0s → B3","Hard lock","Controlled (2–3s ecc.)"],[0,"Cable Pallof Press (heavy)","Core: Anti-Rot","3 × 12 / side","45s","2s hold","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"KB Swing (explosive)","Posterior/Cond","3 × 20","0s → C2","Power","Explosive / Crisp"],[0,"Heavy Suitcase Carry","Core: Anti-Rot","3 × 40 yds / side","45s","Zero lean","Tall Braced Gait"]]]]],["Day 2 — Max Effort Upper","Back & Width + Anti-Rotation Core","me_upper",[["compound","Primary Compounds","","",[[1,"Floor Press (close or medium grip)","ME Press","Work up to 1–3RM","2–3 min","bench","up",0.9,"max_me",0],[1,"Weighted Pull-Ups (strict)","Back Width","4 × 6","90–120s","row","up",1.15,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Meadows Row / Landmine Row","Lats","3 × 10 / arm","0s → A2","RPE 9","Controlled (2–3s ecc.)"],[0,"Incline DB Press","Chest","3 × 10","35s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Straight-Arm Pulldown","Lats","3 × 15","0s → B2","Pause bottom","Controlled (2–3s ecc.)"],[0,"Chest-Supported Rear Delt Fly","Rear Delts","3 × 15–20","0s → B3","RPE 9","Controlled (2–3s ecc.)"],[0,"Reverse EZ-Bar Curl","Forearms/Bi","3 × 12","45s","Controlled","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Face Pulls","Upper Back","2–3 × 20","0s → C2","Squeeze","Brisk Metabolic"],[0,"Renegade Row (DB)","Core: Anti-Rot","2–3 × 8 / side","45s","Locked hips","Brisk Metabolic"]]]]],["Day 3 — Dynamic Effort Lower","Posterior Speed + Anti-Rotation Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 1 reset)","Speed Squat","10 × 2","45–60s","squat","sq",1.0,"explosive",1],[1,"Sumo Speed Deadlift (Wave 1)","Speed Pull","8 × 1","30–45s","deadlift","dl",1.0,"explosive",1]]],["superset","Superset A","3 rounds","40s",[[0,"45° Weighted Back Extension","Posterior","3 × 15","0s → A2","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Sissy Squat / Leg Extension","Quads","3 × 15","35s","RPE 9","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Seated Hamstring Curl","Hamstrings","3 × 12–15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Seated Calf Raise","Calves","3 × 15–20","0s → B3","Pause bottom","Controlled (2–3s ecc.)"],[0,"Banded Bird-Dog (hold)","Core: Anti-Rot","3 × 10 / side","45s","2s hold","Iso / Braced Hold"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Backward Sled Drag","Cond","3 × 40 yds","0s → C2","Quad + cardio","Brisk Metabolic"],[0,"Tall-Kneeling Cable Hold","Core: Anti-Rot","3 × 25s / side","45s","Max brace","Iso / Braced Hold"]]]]],["Day 4 — Dynamic Effort Upper","Back Speed + Anti-Rotation Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 1, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"explosive",1],[1,"Pendlay Row (explosive)","Back Row","4 × 6","90–120s","row","up",1.0,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Wide-Grip Lat Pulldown","Lats","3 × 10–12","0s → A2","RPE 9","Controlled (2–3s ecc.)"],[0,"Weighted Dips","Chest/Tri","3 × 10","35s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"DB Shrug (2s squeeze)","Traps","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Overhead Rope Extension","Triceps","3 × 15","0s → B3","Deep stretch","Explosive / Crisp"],[0,"Spider / Preacher Curl","Biceps","3 × 12","45s","Strict","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Plank Pull-Through (DB/KB)","Core: Anti-Rot","3 × 10 / side","0s → C2","Zero sway","Iso / Braced Hold"],[0,"Battle Ropes / SkiErg","Cond","3 × 30s hard","45s","30s rest","Explosive / Crisp"]]]]]]],[11,"Meso 3: Peak & Definition","Unilateral & Glutes","Shoulders & Triceps","Flexion & Hanging","1–2RM @ RPE 9–9.5",2,"Low fatigue peak prep",[["Day 1 — Max Effort Lower","Unilateral & Glutes + Flexion Core","me_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (below parallel, heavy)","ME Squat","Work up to 1–2RM","3 min","squat","sq",0.92,"max_me",0],[1,"Barbell Hip Thrust (heavy)","Glute/Hinge","4 × 6–8","2 min","squat","sq",1.1,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"High Step-Up (weighted)","Unilateral","3 × 8–10 / leg","0s → A2","No bounce","Controlled (2–3s ecc.)"],[0,"Single-Leg DB RDL","Glutes/Hams","3 × 10 / leg","40s","Controlled","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Abductor / Monster Walk","Glutes","3 × 20","0s → B2","Burnout","Tall Braced Gait"],[0,"Single-Leg Hamstring Curl","Hamstrings","3 × 12 / leg","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Hanging Leg Raise / Toes-to-Bar","Core: Flexion","3 × 12","50s","Strict tuck","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Box Jumps (crisp, low vol)","Cond","2–3 × 5","0s → C2","Max height","Explosive / Crisp"],[0,"Cable Rope Crunch","Core: Flexion","2–3 × 15","45s","Hard flex","Explosive / Crisp"]]]]],["Day 2 — Max Effort Upper","Shoulders & Triceps + Flexion Core","me_upper",[["compound","Primary Compounds","","",[[1,"1-Board / Mid-Pin Bench Press","ME Press","Work up to 1–2RM","3 min","bench","up",1.04,"max_me",0],[1,"Standing Barbell OHP","Shoulders","4 × 5–6","90–120s","ohp","up",1.0,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Weighted Parallel Dips","Triceps","3 × 8–10","0s → A2","Upright","Controlled (2–3s ecc.)"],[0,"Seated Cable Row (wide)","Back","3 × 10–12","40s","RPE 8.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"DB Lateral Raise","Side Delts","3 × 15","0s → B2","RPE 9","Controlled (2–3s ecc.)"],[0,"Rolling DB Triceps Ext","Triceps","3 × 12","0s → B3","RPE 8.5","Controlled (2–3s ecc.)"],[0,"Incline Y-T-W Raise","Rear Delts","3 × 8 each","50s","Posture","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Reverse Crunch (weighted opt.)","Core: Flexion","2–3 × 15","0s → C2","Slow ecc.","Brisk Metabolic"],[0,"KB Push Press","Cond","2–3 × 10 / arm","45s","Explosive","Explosive / Crisp"]]]]],["Day 3 — Dynamic Effort Lower","Glute/Power Speed + Flexion Core","de_lower",[["compound","Primary Compounds","","",[[1,"Box Squat (Wave 2, crisp)","Speed Squat","8 × 2","45–60s","squat","sq",1.0,"speed_strength",1],[1,"Conventional Speed Deadlift","Speed Pull","6 × 1","30–45s","deadlift","dl",1.0,"speed_strength",1]]],["superset","Superset A","3 rounds","40s",[[0,"Rear-Foot-Elevated Split Squat","Unilateral","3 × 10 / leg","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Single-Leg Hip Thrust","Glutes","3 × 12 / leg","40s","1s squeeze","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Reverse Lunge (goblet)","Quads","3 × 10 / leg","0s → B2","RPE 8","Controlled (2–3s ecc.)"],[0,"Single-Leg Calf Raise","Calves","3 × 12 / leg","0s → B3","Full ROM","Controlled (2–3s ecc.)"],[0,"Garhammer Raise","Core: Flexion","3 × 12–15","50s","Curl pelvis","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Broad Jump / MB Overhead Slam","Cond","2–3 × 6","0s → C2","Explosive","Explosive / Crisp"],[0,"Row / Bike Flush","Cond","2–3 × 30s mod","45s","Active flush","Brisk Metabolic"]]]]],["Day 4 — Dynamic Effort Upper","Delt/Tri Speed + Flexion Core","de_upper",[["compound","Primary Compounds","","",[[1,"Speed Bench (Wave 2, 3 grips)","Speed Bench","9 × 3","45s","bench","up",1.0,"speed_strength",1],[1,"Push Press (moderate/crisp)","Shoulders","4 × 5","90–120s","ohp","up",1.18,"mod_heavy",0]]],["superset","Superset A","3 rounds","40s",[[0,"Incline DB Press (moderate)","Chest/Tri","3 × 10","0s → A2","RPE 8","Controlled (2–3s ecc.)"],[0,"Chin-Ups","Back","3 × 8–10","40s","RPE 8","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Arnold Press (DB)","Delts","3 × 10–12","0s → B2","Smooth","Controlled (2–3s ecc.)"],[0,"V-Bar Pushdown","Triceps","3 × 15","0s → B3","Crisp lock","Controlled (2–3s ecc.)"],[0,"Cable Crunch","Core: Flexion","3 × 15","50s","Controlled","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"EZ-Bar Curl (pump)","Biceps","2 × 12–15","0s → C2","No strain","Brisk Metabolic"],[0,"Jump Rope / Shadowbox","Cond","2 × 45s","45s","Light & fast","Explosive / Crisp"]]]]]]],[12,"Meso 3: Peak & Definition","Peak / Test Lower","Peak / Test Upper","Integration & Carries","1RM Test OR Crisp 3RM @ RPE 8",3,"Low volume test + recovery deload",[["Day 1 — Max Effort Lower","Peak Test / Active Deload + Carries","me_lower",[["compound","Primary Compounds","","",[[1,"Comp Back Squat (Test New 1RM)","ME PEAK","Work up to 1RM","3–5 min","squat","sq",1.0,"peak_test",0],[1,"Barbell RDL (moderate flush)","Hinge Test","3 × 6","2 min","deadlift","dl",0.74,"deload",0]]],["superset","Superset A","3 rounds","40s",[[0,"Leg Press (controlled pump)","Quads","2–3 × 12","0s → A2","RPE 7","Controlled (2–3s ecc.)"],[0,"Seated Hamstring Curl","Hams","2–3 × 12–15","45s","RPE 7.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"45° Back Extension (BW)","Glutes","2 × 15","0s → B2","Flush","Controlled (2–3s ecc.)"],[0,"Standing Calf Raise","Calves","2 × 15","0s → B3","Full ROM","Controlled (2–3s ecc.)"],[0,"Farmer's Carry (moderate)","Core: Carry","2 × 40 yds","60s","Crisp posture","Tall Braced Gait"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Light Walking Lunges (BW)","Flush*","2 × 10 / leg","0s → C2","Skip if testing","Tall Braced Gait"],[0,"Zone 2 Incline Walk","Flush*","10 min","—","Recovery flush","Tall Braced Gait"]]]]],["Day 2 — Max Effort Upper","Peak Test / Active Deload + Carries","me_upper",[["compound","Primary Compounds","","",[[1,"Comp Bench Press (Test New 1RM)","ME PEAK","Work up to 1RM","3–5 min","bench","up",1.0,"peak_test",0],[1,"Chest-Supported Row (mod.)","Back Supp","3 × 8","90s","row","up",1.0,"deload",0]]],["superset","Superset A","3 rounds","40s",[[0,"Incline DB Press (moderate)","Chest","2–3 × 10","0s → A2","RPE 7","Controlled (2–3s ecc.)"],[0,"Lat Pulldown (smooth)","Lats","2–3 × 10–12","45s","RPE 7.5","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"DB Lateral Raise","Side Delts","2 × 15","0s → B2","Easy pump","Controlled (2–3s ecc.)"],[0,"Rope Pushdown","Triceps","2 × 15","0s → B3","Easy pump","Explosive / Crisp"],[0,"Band Pull-Aparts","Rear Delts","2 × 20","60s","Shoulder health","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Incline DB Curl (light)","Flush*","2 × 12","0s → C2","Skip if fatigued","Brisk Metabolic"],[0,"Waiter Walk (light KB)","Core: Carry","2 × 25 yds / side","45s","Crisp","Tall Braced Gait"]]]]],["Day 3 — Dynamic Effort Lower","Deadlift Test / Flush + Core","de_lower",[["compound","Primary Compounds","","",[[1,"Comp Deadlift (Test 1RM or 6×1)","DL PEAK","Test 1RM / 6×1","3–5 min","deadlift","dl",1.0,"peak_test",1],[1,"Goblet / Front Squat (light)","Quad Flush","3 × 8","90s","squat","sq",0.82,"deload",0]]],["superset","Superset A","3 rounds","40s",[[0,"Glute Bridge / Hip Thrust (mod)","Glutes","2 × 12","0s → A2","RPE 7","Controlled (2–3s ecc.)"],[0,"Lying Hamstring Curl","Hams","2 × 12","45s","RPE 7","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Deadbug","Core: Anti-Ext","2 × 10 / side","0s → B2","Controlled","Iso / Braced Hold"],[0,"Pallof Press","Core: Anti-Rot","2 × 10 / side","0s → B3","2s hold","Iso / Braced Hold"],[0,"Hanging Knee Raise","Core: Flexion","2 × 12","60s","Smooth","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Easy Sled Drag / Walk","Flush*","2 × 40 yds","0s → C2","Low fatigue","Tall Braced Gait"],[0,"90/90 Hip Switch + Couch Stretch","Mobility*","2 × 45s / side","—","Reset hips","Brisk Metabolic"]]]]],["Day 4 — Dynamic Effort Upper","OHP Test / Deload Flush + Core","de_upper",[["compound","Primary Compounds","","",[[1,"Standing OHP (Test 1RM or 6×3)","OHP PEAK","Test 1RM / 6×3","2–3 min","ohp","up",1.0,"peak_test",0],[1,"Pull-Ups or Inverted Row","Upper Back","3 × 8–10","90s","row","up",1.15,"deload",0]]],["superset","Superset A","3 rounds","40s",[[0,"Push-Ups (clean tempo)","Chest","2 × 15","0s → A2","RPE 7","Explosive / Crisp"],[0,"Single-Arm DB Row (light)","Back","2 × 10 / arm","45s","RPE 7","Controlled (2–3s ecc.)"]]],["giant","Giant Set B","3 rounds","50–60s",[[0,"Rear Delt Fly","Delts","2 × 15","0s → B2","Health","Controlled (2–3s ecc.)"],[0,"Overhead Rope Ext","Triceps","2 × 12","0s → B3","Easy","Explosive / Crisp"],[0,"Hammer Curl","Biceps","2 × 12","60s","Easy","Controlled (2–3s ecc.)"]]],["finisher","Finisher C (Optional)","2–3 rounds","45s",[[0,"Suitcase Carry (mod)","Core: Carry","2 × 30 yds / side","0s → C2","Finish strong","Tall Braced Gait"],[0,"Update 1RMs on Overview tab!","Celebrate*","—","—","Ready for Cycle 2","Brisk Metabolic"]]]]]]]],"bank":[["ME Lower — Squat Focus",["Box Squat / Pause Squat / Front Squat","Hack Squat / Belt Squat / Pendulum","Heavy Goblet / Bulg. Split Squat"],"Swap if low back needs a break"],["ME Lower — Hinge Focus",["Deficit DL / Block Pull / Trap Bar","Rack Pull (in cage) / 45° Back Ext","DB RDL / Heavy KB Deadlift"],"Keep neutral spine; stop at RPE 9"],["ME Upper — Press Focus",["Close-Grip / Floor / Pause / Board","Hammer Strength / Smith Pin Press","Heavy Incline / Flat DB Press"],"Rotate bar angle or grip weekly"],["Quads (Superset / Giant)",["Tempo High-Bar / Spanish Squat","Leg Press / Leg Extension","Walking Lunge / Heels-Elev. Goblet"],"Control eccentric; chase burn"],["Posterior Chain (Hams/Glutes)",["RDL / Stiff-Leg DL / Good Morning","Seated or Lying Curl / GHR","Single-Leg RDL / Hip Thrust / KB Swing"],"Full stretch on hinges & curls"],["Unilateral Lower",["BB Split Squat / Deficit Rev. Lunge","Single-Leg Press / SL Curl","Bulgarian Split / Box Step-Up"],"Fixes side-to-side imbalances"],["Chest (Hypertrophy)",["Incline BB / Deficit Push-Ups","Pec Deck / Cable Crossover","Flat/Incline DB Press or Fly"],"2–3s lower for muscle tension"],["Back — Width (Vertical)",["Weighted Pull-Ups / Chin-Ups","Wide / Neutral / 1-Arm Pulldown","DB Pullover / Band Lat Pulldown"],"Full overhead stretch each rep"],["Back — Thickness (Horizontal)",["Pendlay / Yates / Barbell Row","Chest-Supp. T-Bar / Seated Cable Row","Kroc Row / Single-Arm / Seal Row"],"Pause 1s at chest contraction"],["Shoulders / Delts",["Standing OHP / Push Press / Z-Press","Cable Lateral Raise / Reverse Pec","DB OHP / Arnold / Lateral Raise"],"Keep traps relaxed on laterals"],["Triceps (Lockout & Long Head)",["JM Press / Close-Grip Push-Up","Rope / V-Bar Pushdown / OH Cable","Skull Crusher / Rolling DB Ext"],"Big driver of bench lockout"],["Biceps & Forearms",["EZ-Bar Curl / Reverse Curl","Cable Curl / Machine Preacher","Incline DB / Hammer / Spider Curl"],"Full elbow extension at bottom"],["Core — Anti-Extension",["Ab Wheel / Barbell Rollout","TRX / Ring Fallout / Bodysaw","Deadbug / RKC Plank / Hollow Hold"],"Keep ribs down, glutes tight"],["Core — Anti-Rotation",["Landmine Anti-Rotation Press","Pallof Press (cable / band)","Suitcase Carry / Renegade Row"],"Zero torso shift or hip sway"],["Core — Flexion & Rotational",["Toes-to-Bar / Hanging Leg Raise","Cable Rope Crunch / Woodchop","Reverse Crunch / Weighted Bicycle"],"Actively curl pelvis/ribcage"],["Core — Carries & Bracing",["Trap Bar / Zercher Carry","Cable-Loaded March","Farmer's / Waiter / KB Rack Walk"],"Best total-body core & grip finisher"],["Conditioning Finishers*",["Barbell Complex / Thrusters","Assault Bike / SkiErg / Row Erg","KB Swings / Sled / Battle Ropes"],"30–45s crisp bursts; skip if drained"],["Calves & Mobility",["Standing BB / Single-Leg Calf","Seated / Leg Press Calf Raise","DB Calf Raise / 90-90 Hip Mobility"],"2s stretch at bottom every rep"]]};
+
+    // Default VBT Speed Zones (editable live in 1RMs & Speed tab)
+    const DEFAULT_SPEED_ZONES = [
+      { key: "explosive",      label: "Explosive (0.85–1.00 m/s)",      velocity: "0.85–1.00", sqStr: 0.60, sqBC: 0.50, dlStr: 0.70, dlBC: 0.60, upStr: 0.55, upBC: 0.40, useCase: "DE Wave 1 — fastest bar speed" },
+      { key: "speed_strength", label: "Speed-Strength (0.75–0.90 m/s)", velocity: "0.75–0.90", sqStr: 0.65, sqBC: 0.55, dlStr: 0.75, dlBC: 0.65, upStr: 0.60, upBC: 0.45, useCase: "DE Wave 2 — brisk acceleration" },
+      { key: "strength_speed", label: "Strength-Speed (0.65–0.80 m/s)", velocity: "0.65–0.80", sqStr: 0.70, sqBC: 0.60, dlStr: 0.80, dlBC: 0.70, upStr: 0.65, upBC: 0.50, useCase: "DE Wave 3 — heavier speed work" },
+      { key: "controlled",     label: "Controlled (0.50–0.65 m/s)",     velocity: "0.50–0.65", sqStr: 0.72, sqBC: 0.72, dlStr: 0.72, dlBC: 0.72, upStr: 0.72, upBC: 0.72, useCase: "Compound 2 volume (4×6–8)" },
+      { key: "mod_heavy",      label: "Mod-Heavy (0.40–0.55 m/s)",      velocity: "0.40–0.55", sqStr: 0.80, sqBC: 0.80, dlStr: 0.80, dlBC: 0.80, upStr: 0.80, upBC: 0.80, useCase: "Heavy supplemental (4×5–6)" },
+      { key: "heavy_me",       label: "Heavy ME (0.30–0.45 m/s)",       velocity: "0.30–0.45", sqStr: 0.86, sqBC: 0.86, dlStr: 0.86, dlBC: 0.86, upStr: 0.86, upBC: 0.86, useCase: "ME 3–5RM @ RPE 9" },
+      { key: "max_me",         label: "Maximal ME (0.15–0.30 m/s)",     velocity: "0.15–0.30", sqStr: 0.93, sqBC: 0.93, dlStr: 0.93, dlBC: 0.93, upStr: 0.93, upBC: 0.93, useCase: "ME 1–3RM @ RPE 9–9.5" },
+      { key: "peak_test",      label: "Peak Test (0.15–0.20 m/s)",      velocity: "0.15–0.20", sqStr: 1.00, sqBC: 1.00, dlStr: 1.00, dlBC: 1.00, upStr: 1.00, upBC: 1.00, useCase: "Wk 12 — Test new 1RM" },
+      { key: "deload",         label: "Deload / Flush (0.70–0.85 m/s)", velocity: "0.70–0.85", sqStr: 0.60, sqBC: 0.60, dlStr: 0.60, dlBC: 0.60, upStr: 0.60, upBC: 0.60, useCase: "Wk 12 — Crisp recovery flush" },
+    ];
+
+    const TEMPO_OPTIONS = [
+      "Controlled (2–3s ecc.)",
+      "Explosive / Crisp",
+      "Iso / Braced Hold",
+      "Tall Braced Gait",
+      "Brisk Metabolic",
+      "Pause (2s bottom)",
+    ];
+
+    const BASE_LIFTS = {
+      squat:    { label: "Back Squat",     speedType: "sq" },
+      bench:    { label: "Bench Press",    speedType: "up" },
+      deadlift: { label: "Deadlift",       speedType: "dl" },
+      ohp:      { label: "Overhead Press", speedType: "up" },
+      row:      { label: "Barbell Row",    speedType: "up" },
+    };
+
+    const DAY_TYPES = {
+      me_lower: { label: "ME Lower", badge: "soft-badge-c1" },
+      me_upper: { label: "ME Upper", badge: "soft-badge-c2" },
+      de_lower: { label: "DE Lower", badge: "soft-badge-c3" },
+      de_upper: { label: "DE Upper", badge: "soft-badge-c4" },
+      custom:   { label: "Custom",   badge: "soft-badge-c5" },
+    };
+
+    const BLOCK_TYPES = {
+      compound: { label: "Primary Compounds", short: "Compound", badge: "soft-badge-primary", defaultRounds: "", defaultRest: "" },
+      superset: { label: "Superset",          short: "Superset", badge: "soft-badge-c2",      defaultRounds: "3 rounds", defaultRest: "45s" },
+      giant:    { label: "Giant Set",         short: "Giant Set",badge: "soft-badge-c4",      defaultRounds: "3 rounds", defaultRest: "60s" },
+      finisher: { label: "Finisher (Opt.)",   short: "Finisher", badge: "soft-badge-warning", defaultRounds: "2–3 rounds", defaultRest: "45s" },
+    };
+
+    const STORAGE_KEY = "conjugate_studio_state_v1";
+
+    // =========================================================================
+    // STATE & HELPERS
+    // =========================================================================
+    let uidCounter = 1;
+    function uid(prefix = "id") {
+      return `${prefix}_${Date.now().toString(36)}_${(uidCounter++).toString(36)}`;
+    }
+
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function inflateDefaultProgram() {
+      const seed = COMPACT_SEED;
+      const weeks = (seed && seed.weeks ? seed.weeks : []).map((w) => ({
+        id: uid("wk"),
+        week: w[0],
+        meso: w[1],
+        lowerFocus: w[2],
+        upperFocus: w[3],
+        coreFocus: w[4],
+        meTarget: w[5],
+        deWave: w[6],
+        condNote: w[7],
+        workouts: w[8].map((d) => ({
+          id: uid("day"),
+          name: d[0],
+          focus: d[1],
+          type: d[2],
+          blocks: d[3].map((b) => ({
+            id: uid("blk"),
+            type: b[0],
+            label: b[1],
+            rounds: b[2],
+            restBetween: b[3],
+            exercises: b[4].map((e) => {
+              if (e[0] === 1) {
+                return {
+                  id: uid("ex"), name: e[1], tag: e[2], setsReps: e[3], rest: e[4], notes: "",
+                  useCalc: true, baseLift: e[5], speedType: e[6], varRatio: e[7], zone: e[8], allowBC: !!e[9],
+                  tempo: "", logWt: "", logReps: "", logRpe: "", done: false,
+                };
+              }
+              return {
+                id: uid("ex"), name: e[1], tag: e[2], setsReps: e[3], rest: e[4], notes: e[5],
+                useCalc: false, baseLift: "squat", speedType: "sq", varRatio: 1.0, zone: "controlled", allowBC: false,
+                tempo: e[6] || "Controlled (2–3s ecc.)", logWt: "", logReps: "", logRpe: "", done: false,
+              };
+            }),
+          })),
+        })),
+      }));
+
+      return {
+        id: uid("prog"),
+        name: "12-Week Conjugate Hypertrophy & Cut",
+        split: "4-day",
+        bandsChains: false,
+        maxes: { squat: 315, bench: 225, deadlift: 405, ohp: 145, row: 205 },
+        speedZones: deepClone(DEFAULT_SPEED_ZONES),
+        weeks: weeks.length ? weeks : [createBlankWeek(1)],
+      };
+    }
+
+    function getExerciseBank() {
+      if (COMPACT_SEED && COMPACT_SEED.bank) {
+        return COMPACT_SEED.bank.map((b) => ({ cat: b[0], opts: b[1], note: b[2] }));
+      }
+      return [];
+    }
+
+    function createBlankWeek(weekNum) {
+      return {
+        id: uid("wk"),
+        week: weekNum,
+        meso: "Custom Block",
+        lowerFocus: "Balanced Lower",
+        upperFocus: "Balanced Upper",
+        coreFocus: "Anti-Extension",
+        meTarget: "3RM @ RPE 9",
+        deWave: ((weekNum - 1) % 3) + 1,
+        condNote: "Steady rests",
+        workouts: [createTemplateWorkout("me_lower", 1)],
+      };
+    }
+
+    function createExerciseObj(overrides = {}) {
+      return Object.assign({
+        id: uid("ex"),
+        name: "New Exercise",
+        tag: "Accessory",
+        setsReps: "3 × 10–12",
+        rest: "45s",
+        notes: "RPE 8",
+        useCalc: false,
+        baseLift: "squat",
+        speedType: "sq",
+        varRatio: 1.0,
+        zone: "controlled",
+        allowBC: false,
+        tempo: "Controlled (2–3s ecc.)",
+        logWt: "",
+        logReps: "",
+        logRpe: "",
+        done: false,
+      }, overrides);
+    }
+
+    function createTemplateWorkout(templateKey, dayIndex = 1) {
+      const id = uid("day");
+      if (templateKey === "me_lower") {
+        return {
+          id, name: `Day ${dayIndex} — Max Effort Lower`, focus: "Strength + Posterior Chain", type: "me_lower",
+          blocks: [
+            { id: uid("blk"), type: "compound", label: "Primary Compounds", rounds: "", restBetween: "", exercises: [
+              createExerciseObj({ name: "Box Squat (parallel)", tag: "ME Squat", setsReps: "Work up to 3RM", rest: "2–3 min", notes: "", useCalc: true, baseLift: "squat", speedType: "sq", varRatio: 0.92, zone: "heavy_me", allowBC: false }),
+              createExerciseObj({ name: "Barbell Romanian Deadlift", tag: "Hinge Supp", setsReps: "4 × 8", rest: "2 min", notes: "", useCalc: true, baseLift: "deadlift", speedType: "dl", varRatio: 0.74, zone: "controlled", allowBC: false }),
+            ]},
+            { id: uid("blk"), type: "superset", label: "Superset A", rounds: "3 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Bulgarian Split Squat", tag: "Quads", setsReps: "3 × 10 / leg", rest: "0s → A2", notes: "RPE 8" }),
+              createExerciseObj({ name: "Seated Hamstring Curl", tag: "Hamstrings", setsReps: "3 × 12–15", rest: "45s", notes: "RPE 8.5" }),
+            ]},
+            { id: uid("blk"), type: "finisher", label: "Finisher B (Optional)", rounds: "2–3 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Kettlebell Swing", tag: "Cond", setsReps: "3 × 20", rest: "0s → B2", notes: "Explosive", tempo: "Explosive / Crisp" }),
+              createExerciseObj({ name: "Farmer's Carry", tag: "Core: Carry", setsReps: "3 × 40 yds", rest: "60s", notes: "Tall posture", tempo: "Tall Braced Gait" }),
+            ]},
+          ],
+        };
+      }
+      if (templateKey === "me_upper") {
+        return {
+          id, name: `Day ${dayIndex} — Max Effort Upper`, focus: "Heavy Press + Upper Back", type: "me_upper",
+          blocks: [
+            { id: uid("blk"), type: "compound", label: "Primary Compounds", rounds: "", restBetween: "", exercises: [
+              createExerciseObj({ name: "Close-Grip Bench Press", tag: "ME Press", setsReps: "Work up to 3RM", rest: "2–3 min", notes: "", useCalc: true, baseLift: "bench", speedType: "up", varRatio: 0.92, zone: "heavy_me", allowBC: false }),
+              createExerciseObj({ name: "Chest-Supported Barbell Row", tag: "Upper Back", setsReps: "4 × 8", rest: "90s", notes: "", useCalc: true, baseLift: "row", speedType: "up", varRatio: 1.00, zone: "controlled", allowBC: false }),
+            ]},
+            { id: uid("blk"), type: "superset", label: "Superset A", rounds: "3 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Incline DB Bench Press", tag: "Chest", setsReps: "3 × 10–12", rest: "0s → A2", notes: "RPE 8" }),
+              createExerciseObj({ name: "Neutral-Grip Lat Pulldown", tag: "Lats", setsReps: "3 × 10–12", rest: "45s", notes: "RPE 8" }),
+            ]},
+            { id: uid("blk"), type: "giant", label: "Giant Set B", rounds: "3 rounds", restBetween: "60s", exercises: [
+              createExerciseObj({ name: "DB Lateral Raise", tag: "Side Delts", setsReps: "3 × 15", rest: "0s → B2", notes: "RPE 9" }),
+              createExerciseObj({ name: "Cable Rope Pushdown", tag: "Triceps", setsReps: "3 × 15", rest: "0s → B3", notes: "Split rope" }),
+              createExerciseObj({ name: "Band Pull-Aparts", tag: "Rear Delts", setsReps: "3 × 20", rest: "60s", notes: "Controlled" }),
+            ]},
+          ],
+        };
+      }
+      if (templateKey === "de_lower") {
+        return {
+          id, name: `Day ${dayIndex} — Dynamic Effort Lower`, focus: "Speed Power + Density", type: "de_lower",
+          blocks: [
+            { id: uid("blk"), type: "compound", label: "Primary Compounds", rounds: "", restBetween: "", exercises: [
+              createExerciseObj({ name: "Speed Box Squat", tag: "Speed Squat", setsReps: "10 × 2", rest: "45–60s", notes: "", useCalc: true, baseLift: "squat", speedType: "sq", varRatio: 1.00, zone: "explosive", allowBC: true }),
+              createExerciseObj({ name: "Conventional Speed Deadlift", tag: "Speed Pull", setsReps: "8 × 1", rest: "30–45s", notes: "", useCalc: true, baseLift: "deadlift", speedType: "dl", varRatio: 1.00, zone: "explosive", allowBC: true }),
+            ]},
+            { id: uid("blk"), type: "superset", label: "Superset A", rounds: "3 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Leg Press", tag: "Quads", setsReps: "3 × 12–15", rest: "0s → A2", notes: "RPE 8" }),
+              createExerciseObj({ name: "DB Romanian Deadlift", tag: "Hamstrings", setsReps: "3 × 10–12", rest: "45s", notes: "RPE 8" }),
+            ]},
+          ],
+        };
+      }
+      if (templateKey === "de_upper") {
+        return {
+          id, name: `Day ${dayIndex} — Dynamic Effort Upper`, focus: "Speed Press + Delts", type: "de_upper",
+          blocks: [
+            { id: uid("blk"), type: "compound", label: "Primary Compounds", rounds: "", restBetween: "", exercises: [
+              createExerciseObj({ name: "Speed Bench Press (3 grips)", tag: "Speed Bench", setsReps: "9 × 3", rest: "45s", notes: "", useCalc: true, baseLift: "bench", speedType: "up", varRatio: 1.00, zone: "explosive", allowBC: true }),
+              createExerciseObj({ name: "Standing Barbell OHP", tag: "Shoulders", setsReps: "4 × 6–8", rest: "90s", notes: "", useCalc: true, baseLift: "ohp", speedType: "up", varRatio: 1.00, zone: "controlled", allowBC: false }),
+            ]},
+            { id: uid("blk"), type: "superset", label: "Superset A", rounds: "3 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Weighted Push-Ups", tag: "Chest", setsReps: "3 × 12–15", rest: "0s → A2", notes: "Full ROM" }),
+              createExerciseObj({ name: "Single-Arm DB Row", tag: "Lats", setsReps: "3 × 10 / arm", rest: "45s", notes: "RPE 8" }),
+            ]},
+          ],
+        };
+      }
+      if (templateKey === "conditioning") {
+        return {
+          id, name: `Day ${dayIndex} — Conditioning & Core`, focus: "GPP + Fat Loss", type: "custom",
+          blocks: [
+            { id: uid("blk"), type: "superset", label: "Superset A", rounds: "4 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Sled Push", tag: "Cond", setsReps: "4 × 30 yds", rest: "0s → A2", notes: "Brisk drive", tempo: "Brisk Metabolic" }),
+              createExerciseObj({ name: "Kettlebell Swing", tag: "Posterior", setsReps: "4 × 20", rest: "45s", notes: "Explosive", tempo: "Explosive / Crisp" }),
+            ]},
+            { id: uid("blk"), type: "giant", label: "Giant Set B (Core)", rounds: "3 rounds", restBetween: "45s", exercises: [
+              createExerciseObj({ name: "Ab Wheel Rollout", tag: "Anti-Ext", setsReps: "3 × 12", rest: "0s → B2", notes: "Ribs down" }),
+              createExerciseObj({ name: "Cable Pallof Press", tag: "Anti-Rot", setsReps: "3 × 12 / side", rest: "0s → B3", notes: "2s hold", tempo: "Iso / Braced Hold" }),
+              createExerciseObj({ name: "Suitcase Carry", tag: "Carry", setsReps: "3 × 35 yds / side", rest: "45s", notes: "Zero lean", tempo: "Tall Braced Gait" }),
+            ]},
+          ],
+        };
+      }
+      return {
+        id, name: `Day ${dayIndex} — Custom Workout`, focus: "Custom Focus", type: "custom",
+        blocks: [
+          { id: uid("blk"), type: "compound", label: "Primary Compounds", rounds: "", restBetween: "", exercises: [
+            createExerciseObj({ name: "Primary Lift", tag: "Compound", setsReps: "4 × 6", rest: "2 min", notes: "", useCalc: true, baseLift: "squat", speedType: "sq", varRatio: 1.0, zone: "controlled" }),
+          ]},
+        ],
+      };
+    }
+
+    // Load or initialize state
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.programs) && parsed.programs.length) {
+            return parsed;
+          }
+        }
+      } catch (e) { /* ignore storage errors */ }
+      const def = inflateDefaultProgram();
+      return {
+        programs: [def],
+        activeProgramId: def.id,
+        activeTab: "builder",
+        activeWeekIdx: 0,
+        activeWorkoutIdx: 0,
+        bankFilter: "All",
+        bankQuery: "",
+      };
+    }
+
+    let saveTimer = null;
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      const ind = document.getElementById("saveIndicator");
+      if (ind) {
+        ind.style.opacity = "0.5";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => { ind.style.opacity = "1"; }, 180);
+      }
+    }
+
+    function activeProgram() {
+      return state.programs.find((p) => p.id === state.activeProgramId) || state.programs[0];
+    }
+    function activeWeek() {
+      const p = activeProgram();
+      if (state.activeWeekIdx >= p.weeks.length) state.activeWeekIdx = Math.max(0, p.weeks.length - 1);
+      return p.weeks[state.activeWeekIdx];
+    }
+    function activeWorkout() {
+      const w = activeWeek();
+      if (!w) return null;
+      if (state.activeWorkoutIdx >= w.workouts.length) state.activeWorkoutIdx = Math.max(0, w.workouts.length - 1);
+      return w.workouts[state.activeWorkoutIdx] || null;
+    }
+
+    // VBT Calculation Helpers
+    function getZone(prog, zoneKey) {
+      return prog.speedZones.find((z) => z.key === zoneKey) || prog.speedZones[3] || DEFAULT_SPEED_ZONES[3];
+    }
+    function getZonePct(prog, ex) {
+      const z = getZone(prog, ex.zone);
+      const useBC = prog.bandsChains && ex.allowBC;
+      if (ex.speedType === "sq") return useBC ? z.sqBC : z.sqStr;
+      if (ex.speedType === "dl") return useBC ? z.dlBC : z.dlStr;
+      return useBC ? z.upBC : z.upStr;
+    }
+    function calcRecWeight(prog, ex) {
+      if (!ex.useCalc) return null;
+      const base = Number(prog.maxes[ex.baseLift]) || 0;
+      const ratio = Number(ex.varRatio) || 1;
+      const pct = getZonePct(prog, ex);
+      return Math.round((base * ratio * pct) / 5) * 5;
+    }
+    function calcEpley1RM(wt, reps) {
+      const w = parseFloat(wt), r = parseFloat(reps);
+      if (!isFinite(w) || !isFinite(r) || w <= 0 || r <= 0) return null;
+      return r === 1 ? w : Math.round(w * (1 + r / 30) * 10) / 10;
+    }
+
+    function autoLabelBlocks(workout) {
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      let ssIdx = 0;
+      workout.blocks.forEach((b) => {
+        if (b.type === "compound") {
+          if (!b.label || /^Primary Compounds?/i.test(b.label)) b.label = "Primary Compounds";
+        } else {
+          const letter = letters[ssIdx % letters.length];
+          ssIdx++;
+          const baseName = b.type === "superset" ? "Superset" : b.type === "giant" ? "Giant Set" : "Finisher";
+          const opt = b.type === "finisher" ? " (Optional)" : "";
+          b.label = `${baseName} ${letter}${opt}`;
+        }
+      });
+    }
+
+    function blockExerciseCode(block, exIdx, ssLetter) {
+      if (block.type === "compound") return `C${exIdx + 1}`;
+      if (block.type === "finisher") return `${ssLetter}${exIdx + 1}*`;
+      return `${ssLetter}${exIdx + 1}`;
+    }
+
+    function workoutProgress(workout) {
+      let total = 0, done = 0;
+      workout.blocks.forEach((b) => b.exercises.forEach((e) => { total++; if (e.done) done++; }));
+      return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+    function weekProgress(week) {
+      let total = 0, done = 0;
+      week.workouts.forEach((d) => { const pr = workoutProgress(d); total += pr.total; done += pr.done; });
+      return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+    function programProgress(prog) {
+      let total = 0, done = 0;
+      prog.weeks.forEach((w) => { const pr = weekProgress(w); total += pr.total; done += pr.done; });
+      return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toast(msg, kind = "ok") {
+      const host = document.getElementById("toastHost");
+      const el = document.createElement("div");
+      el.className = "toast";
+      const dotColor = kind === "err" ? "var(--error)" : kind === "warn" ? "var(--warning)" : "var(--success)";
+      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${dotColor}"></span><span>${esc(msg)}</span>`;
+      host.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 2400);
+    }
+
+    function openModal(html) {
+      const host = document.getElementById("modalHost");
+      host.innerHTML = `<div class="modal-backdrop" id="activeModalBackdrop">${html}</div>`;
+      host.querySelector("#activeModalBackdrop").addEventListener("click", (ev) => {
+        if (ev.target.id === "activeModalBackdrop") closeModal();
+      });
+    }
+    function closeModal() {
+      document.getElementById("modalHost").innerHTML = "";
+    }
+
+    // Rest Timer (Train tab)
+    let timer = { total: 60, left: 60, running: false, handle: null };
+    function formatTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+    function beepTimerDone() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = 660;
+        g.gain.setValueAtTime(0.12, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.36);
+      } catch (e) {}
+    }
+    function updateTimerUI() {
+      const disp = document.getElementById("timerDisplay");
+      const bar = document.getElementById("timerBar");
+      const btn = document.getElementById("timerToggleBtn");
+      if (disp) disp.textContent = formatTime(timer.left);
+      if (bar) bar.style.width = `${timer.total ? (timer.left / timer.total) * 100 : 0}%`;
+      if (btn) btn.textContent = timer.running ? "Pause" : timer.left === 0 ? "Restart" : "Start";
+    }
+    function setTimerSeconds(sec) {
+      clearInterval(timer.handle); timer.running = false;
+      timer.total = sec; timer.left = sec;
+      updateTimerUI();
+    }
+    function toggleTimer() {
+      if (timer.running) {
+        clearInterval(timer.handle); timer.running = false;
+        updateTimerUI(); return;
+      }
+      if (timer.left <= 0) timer.left = timer.total;
+      timer.running = true;
+      updateTimerUI();
+      timer.handle = setInterval(() => {
+        timer.left--;
+        if (timer.left <= 0) {
+          timer.left = 0; timer.running = false;
+          clearInterval(timer.handle);
+          beepTimerDone();
+          toast("Rest complete — next set!");
+        }
+        updateTimerUI();
+      }, 1000);
+    }
+
+    // =========================================================================
+    // HEADER & NAVIGATION RENDER
+    // =========================================================================
+    function renderHeader() {
+      const sel = document.getElementById("programSelect");
+      sel.innerHTML = state.programs
+        .map((p) => `<option value="${esc(p.id)}" ${p.id === state.activeProgramId ? "selected" : ""}>${esc(p.name)}</option>`)
+        .join("");
+
+      document.querySelectorAll("#mainTabs .tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === state.activeTab);
+      });
+    }
+
+    function renderWeekWorkoutStrip(prog, showAddWorkout = true) {
+      const wk = activeWeek();
+      const wkPills = prog.weeks.map((w, i) => {
+        const pr = weekProgress(w);
+        const active = i === state.activeWeekIdx;
+        return `
+          <button data-select-week="${i}" class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex flex-col items-center gap-0.5 ${
+            active
+              ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent"
+              : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]"
+          }">
+            <span>Wk ${w.week}</span>
+            <span class="w-8 h-1 rounded-full overflow-hidden ${active ? "bg-white/30" : "bg-[var(--secondary)]"}">
+              <span class="block h-full rounded-full ${active ? "bg-white" : "bg-[var(--success)]"}" style="width:${pr.pct}%"></span>
+            </span>
+          </button>`;
+      }).join("");
+
+      const workoutPills = wk.workouts.map((d, i) => {
+        const pr = workoutProgress(d);
+        const active = i === state.activeWorkoutIdx;
+        const dt = DAY_TYPES[d.type] || DAY_TYPES.custom;
+        return `
+          <button data-select-workout="${i}" class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            active
+              ? "bg-[var(--secondary)] border-[var(--primary)] text-[var(--foreground)]"
+              : "bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }">
+            <span class="w-2 h-2 rounded-full" style="background:var(--chart-${d.type==='me_lower'?1:d.type==='me_upper'?2:d.type==='de_lower'?3:d.type==='de_upper'?4:5})"></span>
+            <span class="whitespace-nowrap">${esc(d.name)}</span>
+            <span class="text-xs opacity-70 font-mono tabular-nums">${pr.done}/${pr.total}</span>
+          </button>`;
+      }).join("");
+
+      return `
+        <section class="space-y-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1">
+            ${wkPills}
+            ${showAddWorkout ? `
+              <button id="btnAddWeek" class="shrink-0 px-2.5 py-2 rounded-lg border border-dashed border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] whitespace-nowrap">+ Week</button>
+            ` : ""}
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1">
+            ${workoutPills}
+            ${showAddWorkout ? `
+              <button id="btnAddWorkout" class="shrink-0 px-3 py-1.5 rounded-lg border border-dashed border-[var(--border)] text-xs text-[var(--primary)] font-medium hover:border-[var(--primary)] whitespace-nowrap flex items-center gap-1">+ Add Workout</button>
+            ` : ""}
+          </div>
+        </section>`;
+    }
+
+    // =========================================================================
+    // VIEW 1: BUILDER
+    // =========================================================================
+    function renderBuilder() {
+      const prog = activeProgram();
+      const wk = activeWeek();
+      const day = activeWorkout();
+
+      const weekCard = `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold">Week ${wk.week} Focuses</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-medium soft-badge-primary">${esc(wk.meso)}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-medium soft-badge-c3">DE Wave ${wk.deWave}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="btnDupWeek" class="btn btn-secondary" title="Duplicate this week">Duplicate Wk</button>
+              ${prog.weeks.length > 1 ? `<button id="btnDelWeek" class="btn btn-danger" title="Delete this week">Remove Wk</button>` : ""}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3">
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)] block">Lower Focus</span>
+              <input class="field w-full" data-wk-field="lowerFocus" value="${esc(wk.lowerFocus)}" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)] block">Upper Focus</span>
+              <input class="field w-full" data-wk-field="upperFocus" value="${esc(wk.upperFocus)}" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)] block">Core Focus (Plane)</span>
+              <input class="field w-full" data-wk-field="coreFocus" value="${esc(wk.coreFocus)}" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)] block">ME Rep Target</span>
+              <input class="field w-full" data-wk-field="meTarget" value="${esc(wk.meTarget)}" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)] block">DE Wave</span>
+              <select class="field w-full" data-wk-field="deWave">
+                <option value="1" ${Number(wk.deWave)===1?"selected":""}>Wave 1 (Explosive)</option>
+                <option value="2" ${Number(wk.deWave)===2?"selected":""}>Wave 2 (Speed-Strength)</option>
+                <option value="3" ${Number(wk.deWave)===3?"selected":""}>Wave 3 (Strength-Speed)</option>
+              </select>
+            </label>
+          </div>
+        </section>`;
+
+      if (!day) {
+        return `
+          ${renderWeekWorkoutStrip(prog, true)}
+          ${weekCard}
+          <div class="bg-[var(--card)] border border-dashed border-[var(--border)] rounded-xl p-10 text-center space-y-3">
+            <p class="text-[var(--muted-foreground)] text-sm">No workouts in Week ${wk.week} yet.</p>
+            <button id="btnAddWorkoutEmpty" class="btn btn-primary">+ Add First Workout</button>
+          </div>`;
+      }
+
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      let ssCounter = 0;
+
+      const blocksHtml = day.blocks.map((block, bIdx) => {
+        const bt = BLOCK_TYPES[block.type] || BLOCK_TYPES.superset;
+        let ssLetter = "";
+        if (block.type !== "compound") {
+          ssLetter = letters[ssCounter % letters.length];
+          ssCounter++;
+        }
+
+        const exRows = block.exercises.map((ex, eIdx) => {
+          const code = blockExerciseCode(block, eIdx, ssLetter);
+          const recWt = calcRecWeight(prog, ex);
+          const pct = Math.round(getZonePct(prog, ex) * 100);
+          const useBC = prog.bandsChains && ex.allowBC;
+
+          return `
+            <div class="p-2.5 sm:p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2">
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold shrink-0 ${bt.badge}">${code}</span>
+                <input class="field flex-1 min-w-[160px] font-medium" data-ex-path="${bIdx}:${eIdx}" data-ex-field="name" value="${esc(ex.name)}" placeholder="Exercise name" />
+                <input class="field w-28 shrink-0" data-ex-path="${bIdx}:${eIdx}" data-ex-field="tag" value="${esc(ex.tag)}" placeholder="Focus tag" />
+                <div class="flex items-center gap-0.5 shrink-0 ml-auto">
+                  <button class="btn btn-ghost btn-icon" data-move-ex="${bIdx}:${eIdx}:-1" title="Move up" ${eIdx===0?"disabled style='opacity:0.35'":""}>↑</button>
+                  <button class="btn btn-ghost btn-icon" data-move-ex="${bIdx}:${eIdx}:1" title="Move down" ${eIdx===block.exercises.length-1?"disabled style='opacity:0.35'":""}>↓</button>
+                  <button class="btn btn-ghost btn-icon" data-del-ex="${bIdx}:${eIdx}" title="Remove exercise" style="color:var(--error)">×</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                  Sets
+                  <input class="field w-28" data-ex-path="${bIdx}:${eIdx}" data-ex-field="setsReps" value="${esc(ex.setsReps)}" placeholder="3 × 10" />
+                </label>
+                <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                  Rest
+                  <input class="field w-20" data-ex-path="${bIdx}:${eIdx}" data-ex-field="rest" value="${esc(ex.rest)}" placeholder="45s" />
+                </label>
+                ${ex.useCalc ? `
+                  <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                    Base
+                    <select class="field" data-ex-path="${bIdx}:${eIdx}" data-ex-field="baseLift">
+                      ${Object.entries(BASE_LIFTS).map(([k, v]) => `<option value="${k}" ${ex.baseLift===k?"selected":""}>${v.label}</option>`).join("")}
+                    </select>
+                  </label>
+                  <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]" title="Variation multiplier relative to base 1RM">
+                    Ratio
+                    <input type="number" step="0.02" min="0.2" max="1.5" class="field w-16 font-mono tabular-nums" data-ex-path="${bIdx}:${eIdx}" data-ex-field="varRatio" value="${ex.varRatio}" />
+                  </label>
+                  <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                    Speed
+                    <select class="field max-w-[205px]" data-ex-path="${bIdx}:${eIdx}" data-ex-field="zone">
+                      ${prog.speedZones.map((z) => `<option value="${z.key}" ${ex.zone===z.key?"selected":""}>${esc(z.label)}</option>`).join("")}
+                    </select>
+                  </label>
+                  <label class="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] cursor-pointer select-none" title="Allow Bands/Chains bar % reduction when enabled globally">
+                    <input type="checkbox" class="accent-[var(--primary)]" data-ex-path="${bIdx}:${eIdx}" data-ex-field="allowBC" ${ex.allowBC?"checked":""} />
+                    B/C
+                  </label>
+                  <span class="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold font-mono tabular-nums soft-badge-success">
+                    ${recWt} lbs
+                    <span class="font-normal opacity-80">(${pct}%${useBC?" B/C":""} · ${Math.round(ex.varRatio*100)}%v)</span>
+                  </span>
+                ` : `
+                  <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                    Tempo
+                    <select class="field" data-ex-path="${bIdx}:${eIdx}" data-ex-field="tempo">
+                      ${TEMPO_OPTIONS.map((t) => `<option value="${esc(t)}" ${ex.tempo===t?"selected":""}>${esc(t)}</option>`).join("")}
+                    </select>
+                  </label>
+                  <input class="field flex-1 min-w-[130px]" data-ex-path="${bIdx}:${eIdx}" data-ex-field="notes" value="${esc(ex.notes)}" placeholder="RPE / cue" />
+                `}
+                <button class="btn ${ex.useCalc?"btn-secondary":"btn-ghost"} text-xs ml-auto sm:ml-0" data-toggle-calc="${bIdx}:${eIdx}" title="Toggle 1RM & Bar Speed calculator">
+                  ${ex.useCalc ? "1RM Calc: ON" : "+ 1RM Calc"}
+                </button>
+              </div>
+            </div>`;
+        }).join("");
+
+        return `
+          <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-3 sm:px-4 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2" style="background:color-mix(in srgb, var(--secondary) 55%, transparent)">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <select class="field font-semibold" data-block-idx="${bIdx}" data-block-field="type">
+                  ${Object.entries(BLOCK_TYPES).map(([k, v]) => `<option value="${k}" ${block.type===k?"selected":""}>${v.short}</option>`).join("")}
+                </select>
+                <input class="field font-semibold w-44 sm:w-52" data-block-idx="${bIdx}" data-block-field="label" value="${esc(block.label)}" />
+                ${block.type !== "compound" ? `
+                  <input class="field w-24" data-block-idx="${bIdx}" data-block-field="rounds" value="${esc(block.rounds)}" placeholder="3 rounds" title="Rounds" />
+                  <input class="field w-20" data-block-idx="${bIdx}" data-block-field="restBetween" value="${esc(block.restBetween)}" placeholder="45s rest" title="Rest between rounds" />
+                ` : ""}
+              </div>
+              <div class="flex items-center gap-1">
+                <button class="btn btn-ghost btn-icon" data-move-block="${bIdx}:-1" title="Move block up" ${bIdx===0?"disabled style='opacity:0.35'":""}>↑</button>
+                <button class="btn btn-ghost btn-icon" data-move-block="${bIdx}:1" title="Move block down" ${bIdx===day.blocks.length-1?"disabled style='opacity:0.35'":""}>↓</button>
+                <button class="btn btn-ghost" data-dup-block="${bIdx}" title="Duplicate block">Dup</button>
+                <button class="btn btn-danger" data-del-block="${bIdx}" title="Remove this entire block">Remove</button>
+              </div>
+            </div>
+
+            <div class="p-3 space-y-2">
+              ${exRows || `<p class="text-xs text-[var(--muted-foreground)] py-2 text-center">No exercises in this block yet. Add one below.</p>`}
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button class="btn btn-secondary" data-add-ex="${bIdx}">+ Add Exercise</button>
+                <button class="btn btn-ghost" data-pick-bank="${bIdx}">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                  Pick from Exercise Bank
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+
+      const dt = DAY_TYPES[day.type] || DAY_TYPES.custom;
+      const dIdx = state.activeWorkoutIdx;
+
+      return `
+        ${renderWeekWorkoutStrip(prog, true)}
+        ${weekCard}
+
+        <!-- Active Workout Header -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <select class="field font-semibold" data-day-field="type">
+              ${Object.entries(DAY_TYPES).map(([k, v]) => `<option value="${k}" ${day.type===k?"selected":""}>${v.label}</option>`).join("")}
+            </select>
+            <input class="field font-semibold text-sm flex-1 min-w-[180px]" data-day-field="name" value="${esc(day.name)}" />
+            <input class="field w-full sm:w-56" data-day-field="focus" value="${esc(day.focus)}" placeholder="Workout focus note" />
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="btn btn-ghost btn-icon" data-move-day="-1" title="Move workout earlier" ${dIdx===0?"disabled style='opacity:0.35'":""}>←</button>
+            <button class="btn btn-ghost btn-icon" data-move-day="1" title="Move workout later" ${dIdx===wk.workouts.length-1?"disabled style='opacity:0.35'":""}>→</button>
+            <button class="btn btn-secondary" id="btnDupWorkout">Duplicate</button>
+            <button class="btn btn-danger" id="btnDelWorkout">Remove Workout</button>
+          </div>
+        </section>
+
+        <!-- Blocks -->
+        <section class="space-y-3">
+          ${blocksHtml}
+        </section>
+
+        <!-- Add Block Toolbar -->
+        <section class="bg-[var(--card)] border border-dashed border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-center gap-2">
+          <span class="text-xs font-medium text-[var(--muted-foreground)] mr-1">Add to ${esc(day.name)}:</span>
+          <button class="btn btn-secondary" data-add-block="compound">+ Compound Block</button>
+          <button class="btn btn-secondary" data-add-block="superset">+ Superset (2)</button>
+          <button class="btn btn-secondary" data-add-block="giant">+ Giant Set (3)</button>
+          <button class="btn btn-secondary" data-add-block="finisher">+ Finisher (Opt.)</button>
+        </section>`;
+    }
+
+    // =========================================================================
+    // VIEW 2: TRAIN & LOG
+    // =========================================================================
+    function renderTrain() {
+      const prog = activeProgram();
+      const day = activeWorkout();
+
+      const timerCard = `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Rest Timer</div>
+              <div id="timerDisplay" class="font-mono text-xl font-semibold tabular-nums leading-tight">${formatTime(timer.left)}</div>
+            </div>
+            <div class="w-24 sm:w-32 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div id="timerBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${timer.total ? (timer.left / timer.total) * 100 : 0}%"></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${[30, 45, 60, 90, 120, 180].map((s) => `<button class="btn btn-secondary px-2 py-1" data-timer-set="${s}">${s >= 60 ? `${s/60}m` : `${s}s`}</button>`).join("")}
+            <button id="timerToggleBtn" class="btn btn-primary min-w-[68px]">${timer.running ? "Pause" : "Start"}</button>
+          </div>
+        </section>`;
+
+      if (!day) {
+        return `${renderWeekWorkoutStrip(prog, false)}${timerCard}
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-[var(--muted-foreground)]">
+            No workout selected. Switch to the Builder tab to add one.
+          </div>`;
+      }
+
+      const pr = workoutProgress(day);
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      let ssCounter = 0;
+
+      const blocksHtml = day.blocks.map((block, bIdx) => {
+        const bt = BLOCK_TYPES[block.type] || BLOCK_TYPES.superset;
+        let ssLetter = "";
+        if (block.type !== "compound") {
+          ssLetter = letters[ssCounter % letters.length];
+          ssCounter++;
+        }
+
+        const rows = block.exercises.map((ex, eIdx) => {
+          const code = blockExerciseCode(block, eIdx, ssLetter);
+          const recWt = calcRecWeight(prog, ex);
+          const pct = Math.round(getZonePct(prog, ex) * 100);
+          const est1RM = calcEpley1RM(ex.logWt, ex.logReps);
+          const z = getZone(prog, ex.zone);
+
+          return `
+            <div class="px-3 py-2.5 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center gap-2.5 ${ex.done ? "done-row" : ""}">
+              <div class="flex items-start gap-2.5 flex-1 min-w-0">
+                <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[var(--success)] shrink-0 cursor-pointer" data-log-done="${bIdx}:${eIdx}" ${ex.done ? "checked" : ""} />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bt.badge}">${code}</span>
+                    <span class="font-medium text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
+                    <span class="text-xs text-[var(--muted-foreground)]">· ${esc(ex.setsReps)}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-xs text-[var(--muted-foreground)]">
+                    <span>Rest: ${esc(ex.rest || "—")}</span>
+                    ${ex.useCalc ? `
+                      <span class="soft-badge-success px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums">Target ${recWt} lbs (${pct}%)</span>
+                      <span class="soft-badge-primary px-1.5 py-0.5 rounded">${esc(z.velocity)} m/s</span>
+                      <button class="text-[var(--primary)] underline underline-offset-2 cursor-pointer" data-use-rec="${bIdx}:${eIdx}:${recWt}">Use</button>
+                    ` : `
+                      <span>${esc(ex.tempo || "")}</span>
+                      ${ex.notes ? `<span>· ${esc(ex.notes)}</span>` : ""}
+                    `}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 pl-6 sm:pl-0 shrink-0 flex-wrap sm:flex-nowrap">
+                <input type="number" class="field w-20 font-mono tabular-nums" placeholder="lbs" data-log-field="${bIdx}:${eIdx}:logWt" value="${esc(ex.logWt)}" />
+                <input type="number" class="field w-16 font-mono tabular-nums" placeholder="reps" data-log-field="${bIdx}:${eIdx}:logReps" value="${esc(ex.logReps)}" />
+                <input type="number" step="0.5" min="5" max="10" class="field w-14 font-mono tabular-nums" placeholder="RPE" data-log-field="${bIdx}:${eIdx}:logRpe" value="${esc(ex.logRpe)}" />
+                <span class="w-20 text-right text-xs font-mono tabular-nums text-[var(--muted-foreground)]" title="Estimated 1RM (Epley)">
+                  ${est1RM ? `1RM: <strong class="text-[var(--foreground)]">${est1RM}</strong>` : ""}
+                </span>
+              </div>
+            </div>`;
+        }).join("");
+
+        return `
+          <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2" style="background:color-mix(in srgb, var(--secondary) 55%, transparent)">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm">${esc(block.label)}</span>
+                ${block.rounds ? `<span class="text-xs text-[var(--muted-foreground)]">${esc(block.rounds)}</span>` : ""}
+                ${block.restBetween ? `<span class="text-xs text-[var(--muted-foreground)]">· ${esc(block.restBetween)} between rounds</span>` : ""}
+              </div>
+              <span class="text-xs text-[var(--muted-foreground)]">${block.exercises.filter((e) => e.done).length}/${block.exercises.length} done</span>
+            </div>
+            ${rows}
+          </article>`;
+      }).join("");
+
+      return `
+        ${renderWeekWorkoutStrip(prog, false)}
+        ${timerCard}
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">${esc(day.name)}</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">${esc(day.focus)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono tabular-nums font-semibold">${pr.done}/${pr.total} (${pr.pct}%)</span>
+              <button id="btnCheckAllDay" class="btn btn-secondary">${pr.done === pr.total && pr.total > 0 ? "Uncheck All" : "Complete All"}</button>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div class="h-full bg-[var(--success)] transition-all duration-300" style="width:${pr.pct}%"></div>
+          </div>
+        </section>
+        <section class="space-y-3">${blocksHtml}</section>`;
+    }
+
+    // =========================================================================
+    // VIEW 3: 1RMs & BAR SPEED (VBT) ZONES
+    // =========================================================================
+    function renderSettings() {
+      const prog = activeProgram();
+      const sqW = [0, 1, 2].map((i) => Math.round(prog.maxes.squat * (prog.bandsChains ? prog.speedZones[i].sqBC : prog.speedZones[i].sqStr) / 5) * 5);
+      const dlW = [0, 1, 2].map((i) => Math.round(prog.maxes.deadlift * (prog.bandsChains ? prog.speedZones[i].dlBC : prog.speedZones[i].dlStr) / 5) * 5);
+      const bpW = [0, 1, 2].map((i) => Math.round(prog.maxes.bench * (prog.bandsChains ? prog.speedZones[i].upBC : prog.speedZones[i].upStr) / 5) * 5);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div>
+              <h2 class="font-semibold text-base">Reference 1RMs &amp; Setup</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Editing these immediately recalculates every compound lift across all weeks.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${Object.entries(BASE_LIFTS).map(([k, v]) => `
+                <label class="space-y-1">
+                  <span class="text-xs text-[var(--muted-foreground)] block">${v.label} (lbs)</span>
+                  <input type="number" step="5" min="20" max="1500" class="field w-full font-mono text-sm font-semibold tabular-nums" data-max-key="${k}" value="${prog.maxes[k]}" />
+                </label>`).join("")}
+            </div>
+            <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--border)]">
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" class="w-4 h-4 accent-[var(--primary)]" id="chkBandsChains" ${prog.bandsChains ? "checked" : ""} />
+                Using Bands or Chains (~25% tension)?
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+                Schedule
+                <select id="selSplit" class="field">
+                  <option value="4-day" ${prog.split==="4-day"?"selected":""}>4-Day Split (Mon/Tue/Thu/Fri)</option>
+                  <option value="3-day" ${prog.split==="3-day"?"selected":""}>3-Day Rolling (Mon/Wed/Fri)</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div>
+              <h2 class="font-semibold text-base">DE 3-Week Speed Waves Preview</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">${prog.bandsChains ? "Showing bar weight % (+ ~25% band/chain tension at top)" : "Showing straight-weight % (no bands/chains)"}</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+                    <th class="text-left py-2 pr-2 font-medium">Speed Lift</th>
+                    <th class="text-center py-2 px-2 font-medium">Wave 1</th>
+                    <th class="text-center py-2 px-2 font-medium">Wave 2</th>
+                    <th class="text-center py-2 px-2 font-medium">Wave 3</th>
+                  </tr>
+                </thead>
+                <tbody class="font-mono tabular-nums">
+                  <tr class="border-b border-[var(--border)]">
+                    <td class="py-2 pr-2 font-sans font-medium">Box Squat (10×2)</td>
+                    ${sqW.map((w) => `<td class="text-center py-2 px-2"><span class="soft-badge-success px-2 py-0.5 rounded font-semibold">${w} lbs</span></td>`).join("")}
+                  </tr>
+                  <tr class="border-b border-[var(--border)]">
+                    <td class="py-2 pr-2 font-sans font-medium">Deadlift (8×1)</td>
+                    ${dlW.map((w) => `<td class="text-center py-2 px-2"><span class="soft-badge-success px-2 py-0.5 rounded font-semibold">${w} lbs</span></td>`).join("")}
+                  </tr>
+                  <tr>
+                    <td class="py-2 pr-2 font-sans font-medium">Bench Press (9×3)</td>
+                    ${bpW.map((w) => `<td class="text-center py-2 px-2"><span class="soft-badge-success px-2 py-0.5 rounded font-semibold">${w} lbs</span></td>`).join("")}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Desired Bar Speed (VBT) Zones — Editable % Table</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Adjust any percentage below to recalibrate baseline compound loads across the entire program.</p>
+            </div>
+            <button id="btnResetZones" class="btn btn-secondary">Reset Defaults</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs min-w-[700px]">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background:color-mix(in srgb, var(--secondary) 55%, transparent)">
+                  <th class="text-left px-3 py-2 font-medium">Zone</th>
+                  <th class="text-center px-2 py-2 font-medium">m/s</th>
+                  <th class="text-center px-2 py-2 font-medium">Sq Str %</th>
+                  <th class="text-center px-2 py-2 font-medium">Sq B/C %</th>
+                  <th class="text-center px-2 py-2 font-medium">DL Str %</th>
+                  <th class="text-center px-2 py-2 font-medium">DL B/C %</th>
+                  <th class="text-center px-2 py-2 font-medium">Up Str %</th>
+                  <th class="text-center px-2 py-2 font-medium">Up B/C %</th>
+                  <th class="text-left px-3 py-2 font-medium">Recommended Use</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${prog.speedZones.map((z, i) => `
+                  <tr class="border-t border-[var(--border)]">
+                    <td class="px-3 py-2 font-medium">${esc(z.label)}</td>
+                    <td class="px-2 py-2 text-center font-mono tabular-nums text-[var(--muted-foreground)]">${esc(z.velocity)}</td>
+                    ${["sqStr", "sqBC", "dlStr", "dlBC", "upStr", "upBC"].map((fk) => `
+                      <td class="px-1.5 py-1.5 text-center">
+                        <input type="number" min="20" max="115" step="1" class="field w-14 text-center font-mono tabular-nums" data-zone-idx="${i}" data-zone-field="${fk}" value="${Math.round(z[fk]*100)}" />
+                      </td>`).join("")}
+                    <td class="px-3 py-2 text-[var(--muted-foreground)]">${esc(z.useCase)}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+    }
+
+    // =========================================================================
+    // VIEW 4: EXERCISE BANK
+    // =========================================================================
+    function renderBank() {
+      const bank = getExerciseBank();
+      const cats = ["All", ...bank.map((b) => b.cat)];
+      const q = (state.bankQuery || "").toLowerCase().trim();
+      const filtered = bank.filter((b) => {
+        if (state.bankFilter !== "All" && b.cat !== state.bankFilter) return false;
+        if (!q) return true;
+        return (b.cat + " " + b.opts.join(" ") + " " + b.note).toLowerCase().includes(q);
+      });
+
+      const day = activeWorkout();
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Conjugate Exercise Substitution Bank</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Click any exercise option to send it directly into ${day ? `<strong>Week ${activeWeek().week} · ${esc(day.name)}</strong>` : "your active workout"}.</p>
+            </div>
+            <input id="bankSearch" class="field w-full sm:w-64" placeholder="Search lifts, muscles, gear..." value="${esc(state.bankQuery)}" />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1">
+            ${cats.map((c) => `
+              <button class="shrink-0 px-2.5 py-1 rounded-full border text-xs whitespace-nowrap cursor-pointer ${
+                state.bankFilter === c
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent"
+                  : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]"
+              }" data-bank-cat="${esc(c)}">${esc(c)}</button>`).join("")}
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${filtered.map((item) => `
+            <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-semibold text-sm">${esc(item.cat)}</h3>
+                <span class="text-xs text-[var(--muted-foreground)] text-right">${esc(item.note)}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${item.opts.flatMap((group) => group.split(" / ").map((exName) => `
+                  <button class="btn btn-secondary text-xs" data-quick-add-ex="${esc(exName.trim())}" data-quick-add-cat="${esc(item.cat)}">+ ${esc(exName.trim())}</button>
+                `)).join("")}
+              </div>
+            </article>`).join("")}
+        </section>`;
+    }
+
+    // =========================================================================
+    // VIEW 5: OVERVIEW & EXPORT
+    // =========================================================================
+    function renderOverview() {
+      const prog = activeProgram();
+      const pr = programProgress(prog);
+      const totalWorkouts = prog.weeks.reduce((s, w) => s + w.workouts.length, 0);
+
+      // Peak logged Est. 1RM across all weeks
+      let peakLower = null, peakUpper = null;
+      prog.weeks.forEach((w) => w.workouts.forEach((d) => {
+        d.blocks.forEach((b) => b.exercises.forEach((e) => {
+          const est = calcEpley1RM(e.logWt, e.logReps);
+          if (!est) return;
+          if ((d.type === "me_lower" || e.baseLift === "squat" || e.baseLift === "deadlift") && (!peakLower || est > peakLower)) peakLower = est;
+          if ((d.type === "me_upper" || e.baseLift === "bench") && (!peakUpper || est > peakUpper)) peakUpper = est;
+        }));
+      }));
+
+      // Build responsive SVG chart (exercises done vs total per week)
+      const maxEx = Math.max(10, ...prog.weeks.map((w) => weekProgress(w).total));
+      const chartW = Math.max(480, prog.weeks.length * 46 + 40);
+      const chartH = 170;
+      const padL = 32, padB = 26, padT = 14, padR = 12;
+      const plotW = chartW - padL - padR;
+      const plotH = chartH - padT - padB;
+      const barStep = plotW / Math.max(1, prog.weeks.length);
+      const barW = Math.min(26, barStep * 0.62);
+
+      const barsSvg = prog.weeks.map((w, i) => {
+        const wp = weekProgress(w);
+        const hTot = (wp.total / maxEx) * plotH;
+        const hDone = (wp.done / maxEx) * plotH;
+        const x = padL + i * barStep + (barStep - barW) / 2;
+        const yTot = padT + plotH - hTot;
+        const yDone = padT + plotH - hDone;
+        return `
+          <g>
+            <rect x="${x.toFixed(1)}" y="${yTot.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0, hTot).toFixed(1)}" rx="4" fill="var(--secondary)" />
+            <rect x="${x.toFixed(1)}" y="${yDone.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0, hDone).toFixed(1)}" rx="4" fill="var(--chart-1)" />
+            <text x="${(x + barW / 2).toFixed(1)}" y="${(chartH - 8).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">W${w.week}</text>
+          </g>`;
+      }).join("");
+
+      const gridLines = [0, 0.5, 1].map((f) => {
+        const y = padT + plotH - f * plotH;
+        const lbl = Math.round(f * maxEx);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${chartW - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${f===0?"":"3 3"}" />
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${lbl}</text>`;
+      }).join("");
+
+      return `
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Program Length</div>
+            <div class="text-2xl font-semibold tabular-nums mt-0.5">${prog.weeks.length} <span class="text-sm font-normal text-[var(--muted-foreground)]">wks · ${totalWorkouts} days</span></div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Completion</div>
+            <div class="text-2xl font-semibold tabular-nums mt-0.5">${pr.pct}% <span class="text-sm font-normal text-[var(--muted-foreground)]">(${pr.done}/${pr.total})</span></div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Peak Lower Est. 1RM</div>
+            <div class="text-2xl font-semibold tabular-nums mt-0.5">${peakLower ? `${peakLower} lbs` : "—"}</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Peak Upper Est. 1RM</div>
+            <div class="text-2xl font-semibold tabular-nums mt-0.5">${peakUpper ? `${peakUpper} lbs` : "—"}</div>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Weekly Volume &amp; Completion</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Total programmed exercises vs. completed checkboxes per week</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnExportCsv" class="btn btn-primary">Export CSV (Google Sheets)</button>
+              <button id="btnExportJson" class="btn btn-secondary">Export JSON</button>
+              <button id="btnImportJson" class="btn btn-secondary">Import JSON</button>
+              <button id="btnResetDefault" class="btn btn-danger">Reset Default</button>
+            </div>
+          </div>
+          <div class="w-full overflow-x-auto scrollbar-thin">
+            <svg viewBox="0 0 ${chartW} ${chartH}" class="w-full max-w-full" style="min-width:${Math.min(chartW, 460)}px">
+              ${gridLines}
+              ${barsSvg}
+            </svg>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-[var(--border)]">
+            <h2 class="font-semibold text-base">Alternating Focus Matrix</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Click any week to jump directly into the Builder.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs min-w-[660px]">
+              <thead>
+                <tr class="text-[var(--muted-foreground)] border-b border-[var(--border)]" style="background:color-mix(in srgb, var(--secondary) 55%, transparent)">
+                  <th class="text-left px-3 py-2 font-medium">Week</th>
+                  <th class="text-left px-3 py-2 font-medium">Lower Focus</th>
+                  <th class="text-left px-3 py-2 font-medium">Upper Focus</th>
+                  <th class="text-left px-3 py-2 font-medium">Core Focus</th>
+                  <th class="text-center px-2 py-2 font-medium">DE Wave</th>
+                  <th class="text-center px-2 py-2 font-medium">Days</th>
+                  <th class="text-center px-2 py-2 font-medium">Progress</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${prog.weeks.map((w, i) => {
+                  const wp = weekProgress(w);
+                  return `
+                    <tr class="border-t border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer" data-jump-week="${i}">
+                      <td class="px-3 py-2 font-semibold">Week ${w.week}</td>
+                      <td class="px-3 py-2">${esc(w.lowerFocus)}</td>
+                      <td class="px-3 py-2">${esc(w.upperFocus)}</td>
+                      <td class="px-3 py-2">${esc(w.coreFocus)}</td>
+                      <td class="px-2 py-2 text-center"><span class="soft-badge-c3 px-2 py-0.5 rounded font-medium">Wave ${w.deWave}</span></td>
+                      <td class="px-2 py-2 text-center font-mono tabular-nums">${w.workouts.length}</td>
+                      <td class="px-2 py-2 text-center font-mono tabular-nums">${wp.pct}%</td>
+                    </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+    }
+
+    // =========================================================================
+    // MODALS
+    // =========================================================================
+    function showAddWorkoutModal() {
+      const wk = activeWeek();
+      const nextNum = wk.workouts.length + 1;
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-md w-full p-4 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold text-base">Add Workout to Week ${wk.week}</h3>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">Start from a Conjugate template (compounds + supersets) or a blank day:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${[
+              ["me_lower", "ME Lower", "Heavy squat/hinge + superset"],
+              ["me_upper", "ME Upper", "Heavy press + row + giant set"],
+              ["de_lower", "DE Lower", "Speed squat/pull + superset"],
+              ["de_upper", "DE Upper", "Speed bench + OHP + superset"],
+              ["conditioning", "Conditioning / Core", "GPP sleds, carries & abs"],
+              ["blank", "Blank Workout", "Start with 1 compound"],
+            ].map(([k, title, sub]) => `
+              <button class="text-left p-3 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer" data-create-workout="${k}">
+                <div class="font-semibold text-sm">${title}</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+              </button>`).join("")}
+          </div>
+        </div>`);
+      document.getElementById("mClose").onclick = closeModal;
+      document.querySelectorAll("[data-create-workout]").forEach((btn) => {
+        btn.onclick = () => {
+          const nw = createTemplateWorkout(btn.dataset.createWorkout, nextNum);
+          wk.workouts.push(nw);
+          state.activeWorkoutIdx = wk.workouts.length - 1;
+          saveState(); closeModal(); render();
+          toast(`Added ${nw.name}`);
+        };
+      });
+    }
+
+    function showNewProgramModal() {
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-md w-full p-4 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold text-base">Create New Program</h3>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+          <label class="block space-y-1">
+            <span class="text-xs text-[var(--muted-foreground)]">Program Name</span>
+            <input id="npName" class="field w-full text-sm" value="Custom Conjugate Block" />
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)]">Starting Template</span>
+              <select id="npTemplate" class="field w-full">
+                <option value="full12">12-Week Full Conjugate</option>
+                <option value="4wk">4-Week Conjugate Wave</option>
+                <option value="blank">Blank 1-Week Starter</option>
+              </select>
+            </label>
+            <label class="block space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)]">Split</span>
+              <select id="npSplit" class="field w-full">
+                <option value="4-day">4-Day Split</option>
+                <option value="3-day">3-Day Rolling</option>
+              </select>
+            </label>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button class="btn btn-secondary" id="mCancel">Cancel</button>
+            <button class="btn btn-primary" id="mCreate">Create Program</button>
+          </div>
+        </div>`);
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("mCreate").onclick = () => {
+        const name = (document.getElementById("npName").value || "").trim() || "New Program";
+        const tpl = document.getElementById("npTemplate").value;
+        const split = document.getElementById("npSplit").value;
+        let np = inflateDefaultProgram();
+        np.id = uid("prog");
+        np.name = name;
+        np.split = split;
+        if (tpl === "4wk") np.weeks = np.weeks.slice(0, 4);
+        if (tpl === "blank") np.weeks = [createBlankWeek(1)];
+        state.programs.push(np);
+        state.activeProgramId = np.id;
+        state.activeWeekIdx = 0;
+        state.activeWorkoutIdx = 0;
+        state.activeTab = "builder";
+        saveState(); closeModal(); render();
+        toast(`Created "${name}"`);
+      };
+    }
+
+    function showPickFromBankModal(blockIdx) {
+      const day = activeWorkout();
+      const block = day && day.blocks[blockIdx];
+      if (!block) return;
+      const bank = getExerciseBank();
+      const renderItems = (q) => {
+        const ql = (q || "").toLowerCase().trim();
+        return bank
+          .filter((b) => !ql || (b.cat + " " + b.opts.join(" ")).toLowerCase().includes(ql))
+          .map((b) => `
+            <div class="space-y-1">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">${esc(b.cat)}</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${b.opts.flatMap((g) => g.split(" / ").map((n) => `
+                  <button class="btn btn-secondary text-xs" data-bank-pick="${esc(n.trim())}" data-bank-tag="${esc(b.cat.split("—")[0].trim())}">+ ${esc(n.trim())}</button>
+                `)).join("")}
+              </div>
+            </div>`).join("") || `<p class="text-xs text-[var(--muted-foreground)]">No matching exercises.</p>`;
+      };
+
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-xl overflow-hidden">
+          <div class="p-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-sm">Add to ${esc(block.label)}</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">${esc(day.name)}</p>
+            </div>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+          <div class="p-3 border-b border-[var(--border)]">
+            <input id="bankModalSearch" class="field w-full" placeholder="Filter by exercise or muscle..." autofocus />
+          </div>
+          <div id="bankModalList" class="p-3.5 overflow-y-auto space-y-3 scrollbar-thin">${renderItems("")}</div>
+        </div>`);
+
+      const bindPicks = () => {
+        document.querySelectorAll("[data-bank-pick]").forEach((btn) => {
+          btn.onclick = () => {
+            const isComp = block.type === "compound";
+            block.exercises.push(createExerciseObj({
+              name: btn.dataset.bankPick,
+              tag: btn.dataset.bankTag.slice(0, 14),
+              setsReps: isComp ? "4 × 6" : "3 × 10–12",
+              rest: isComp ? "2 min" : "45s",
+              useCalc: isComp,
+              baseLift: day.type.includes("upper") ? "bench" : "squat",
+              speedType: day.type.includes("upper") ? "up" : "sq",
+              zone: isComp ? "controlled" : "controlled",
+            }));
+            saveState(); closeModal(); render();
+            toast(`Added ${btn.dataset.bankPick}`);
+          };
+        });
+      };
+      bindPicks();
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("bankModalSearch").oninput = (e) => {
+        document.getElementById("bankModalList").innerHTML = renderItems(e.target.value);
+        bindPicks();
+      };
+    }
+
+    function showConfirmModal(title, message, confirmLabel, onConfirm) {
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-sm w-full p-4 space-y-3 shadow-xl">
+          <h3 class="font-semibold text-base">${esc(title)}</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">${esc(message)}</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button class="btn btn-secondary" id="mCancel">Cancel</button>
+            <button class="btn btn-danger" id="mConfirm">${esc(confirmLabel)}</button>
+          </div>
+        </div>`);
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("mConfirm").onclick = () => { closeModal(); onConfirm(); };
+    }
+
+    function showRenameModal() {
+      const prog = activeProgram();
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-sm w-full p-4 space-y-3 shadow-xl">
+          <h3 class="font-semibold text-base">Rename Program</h3>
+          <input id="rnInput" class="field w-full text-sm" value="${esc(prog.name)}" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button class="btn btn-secondary" id="mCancel">Cancel</button>
+            <button class="btn btn-primary" id="mSave">Save</button>
+          </div>
+        </div>`);
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("mSave").onclick = () => {
+        const val = document.getElementById("rnInput").value.trim();
+        if (val) { prog.name = val; saveState(); render(); toast("Program renamed"); }
+        closeModal();
+      };
+    }
+
+    // =========================================================================
+    // EXPORTS
+    // =========================================================================
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function exportCsv() {
+      const prog = activeProgram();
+      const csvCell = (v) => {
+        const s = String(v ?? "");
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [["Week", "Lower Focus", "Upper Focus", "Core Focus", "Workout", "Block", "Exercise", "Tag", "Sets x Reps", "Desired Bar Speed", "Rec Weight (lbs)", "Rest", "Logged Weight", "Logged Reps", "Logged RPE", "Done"].join(",")];
+      prog.weeks.forEach((w) => {
+        w.workouts.forEach((d) => {
+          d.blocks.forEach((b) => {
+            b.exercises.forEach((e) => {
+              const rec = calcRecWeight(prog, e);
+              const speedLbl = e.useCalc ? getZone(prog, e.zone).label : e.tempo;
+              lines.push([
+                w.week, w.lowerFocus, w.upperFocus, w.coreFocus, d.name, b.label,
+                e.name, e.tag, e.setsReps, speedLbl, rec ?? "", e.rest,
+                e.logWt, e.logReps, e.logRpe, e.done ? "TRUE" : "FALSE",
+              ].map(csvCell).join(","));
+            });
+          });
+        });
+      });
+      const safeName = prog.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      downloadFile(`${safeName}.csv`, lines.join("\n"), "text/csv;charset=utf-8");
+      toast("CSV exported (ready for Google Sheets)");
+    }
+
+    function exportJson() {
+      const prog = activeProgram();
+      const safeName = prog.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      downloadFile(`${safeName}.json`, JSON.stringify(prog, null, 2), "application/json");
+      toast("JSON backup exported");
+    }
+
+    // =========================================================================
+    // RENDER & EVENT BINDING
+    // =========================================================================
+    function render() {
+      renderHeader();
+      const root = document.getElementById("appRoot");
+      if (state.activeTab === "builder") root.innerHTML = renderBuilder();
+      else if (state.activeTab === "train") root.innerHTML = renderTrain();
+      else if (state.activeTab === "settings") root.innerHTML = renderSettings();
+      else if (state.activeTab === "bank") root.innerHTML = renderBank();
+      else root.innerHTML = renderOverview();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      // Week & Workout switching
+      document.querySelectorAll("[data-select-week]").forEach((el) => {
+        el.onclick = () => { state.activeWeekIdx = Number(el.dataset.selectWeek); state.activeWorkoutIdx = 0; saveState(); render(); };
+      });
+      document.querySelectorAll("[data-select-workout]").forEach((el) => {
+        el.onclick = () => { state.activeWorkoutIdx = Number(el.dataset.selectWorkout); saveState(); render(); };
+      });
+
+      const addWeekBtn = document.getElementById("btnAddWeek");
+      if (addWeekBtn) addWeekBtn.onclick = () => {
+        const p = activeProgram();
+        const nw = createBlankWeek(p.weeks.length + 1);
+        p.weeks.push(nw);
+        state.activeWeekIdx = p.weeks.length - 1;
+        state.activeWorkoutIdx = 0;
+        saveState(); render();
+        toast(`Added Week ${nw.week}`);
+      };
+
+      const dupWeekBtn = document.getElementById("btnDupWeek");
+      if (dupWeekBtn) dupWeekBtn.onclick = () => {
+        const p = activeProgram();
+        const copy = deepClone(activeWeek());
+        copy.id = uid("wk");
+        copy.week = p.weeks.length + 1;
+        copy.workouts.forEach((d) => {
+          d.id = uid("day");
+          d.blocks.forEach((b) => {
+            b.id = uid("blk");
+            b.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; e.logWt = ""; e.logReps = ""; e.logRpe = ""; });
+          });
+        });
+        p.weeks.push(copy);
+        state.activeWeekIdx = p.weeks.length - 1;
+        state.activeWorkoutIdx = 0;
+        saveState(); render();
+        toast(`Duplicated as Week ${copy.week}`);
+      };
+
+      const delWeekBtn = document.getElementById("btnDelWeek");
+      if (delWeekBtn) delWeekBtn.onclick = () => {
+        const p = activeProgram();
+        const w = activeWeek();
+        showConfirmModal(`Remove Week ${w.week}?`, `This permanently removes all ${w.workouts.length} workouts in Week ${w.week}.`, "Remove Week", () => {
+          p.weeks.splice(state.activeWeekIdx, 1);
+          p.weeks.forEach((wkObj, i) => { wkObj.week = i + 1; });
+          state.activeWeekIdx = Math.max(0, state.activeWeekIdx - 1);
+          state.activeWorkoutIdx = 0;
+          saveState(); render();
+          toast("Week removed");
+        });
+      };
+
+      const addWorkoutBtn = document.getElementById("btnAddWorkout");
+      if (addWorkoutBtn) addWorkoutBtn.onclick = showAddWorkoutModal;
+      const addWorkoutEmpty = document.getElementById("btnAddWorkoutEmpty");
+      if (addWorkoutEmpty) addWorkoutEmpty.onclick = showAddWorkoutModal;
+
+      // Active week inline fields
+      document.querySelectorAll("[data-wk-field]").forEach((el) => {
+        const evt = el.tagName === "SELECT" ? "change" : "input";
+        el.addEventListener(evt, () => {
+          const w = activeWeek();
+          w[el.dataset.wkField] = el.dataset.wkField === "deWave" ? Number(el.value) : el.value;
+          saveState();
+          if (el.tagName === "SELECT") render();
+        });
+      });
+
+      // Active workout inline fields & actions
+      document.querySelectorAll("[data-day-field]").forEach((el) => {
+        const evt = el.tagName === "SELECT" ? "change" : "input";
+        el.addEventListener(evt, () => {
+          const d = activeWorkout();
+          if (!d) return;
+          d[el.dataset.dayField] = el.value;
+          saveState();
+          if (el.tagName === "SELECT") render();
+        });
+      });
+      document.querySelectorAll("[data-move-day]").forEach((btn) => {
+        btn.onclick = () => {
+          const wk = activeWeek();
+          const dir = Number(btn.dataset.moveDay);
+          const ni = state.activeWorkoutIdx + dir;
+          if (ni < 0 || ni >= wk.workouts.length) return;
+          [wk.workouts[state.activeWorkoutIdx], wk.workouts[ni]] = [wk.workouts[ni], wk.workouts[state.activeWorkoutIdx]];
+          state.activeWorkoutIdx = ni;
+          saveState(); render();
+        };
+      });
+      const dupW = document.getElementById("btnDupWorkout");
+      if (dupW) dupW.onclick = () => {
+        const wk = activeWeek();
+        const copy = deepClone(activeWorkout());
+        copy.id = uid("day");
+        copy.name = `${copy.name} (Copy)`;
+        copy.blocks.forEach((b) => { b.id = uid("blk"); b.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; }); });
+        wk.workouts.push(copy);
+        state.activeWorkoutIdx = wk.workouts.length - 1;
+        saveState(); render();
+        toast("Workout duplicated");
+      };
+      const delW = document.getElementById("btnDelWorkout");
+      if (delW) delW.onclick = () => {
+        const wk = activeWeek();
+        const d = activeWorkout();
+        showConfirmModal(`Remove "${d.name}"?`, "This removes all blocks and exercises inside this workout day.", "Remove Workout", () => {
+          wk.workouts.splice(state.activeWorkoutIdx, 1);
+          state.activeWorkoutIdx = Math.max(0, state.activeWorkoutIdx - 1);
+          saveState(); render();
+          toast("Workout removed");
+        });
+      };
+
+      // Block controls
+      document.querySelectorAll("[data-add-block]").forEach((btn) => {
+        btn.onclick = () => {
+          const day = activeWorkout();
+          if (!day) return;
+          const bType = btn.dataset.addBlock;
+          const bt = BLOCK_TYPES[bType];
+          const initEx = bType === "compound"
+            ? [createExerciseObj({ name: "Primary Lift", tag: "Compound", setsReps: "4 × 6", rest: "2 min", useCalc: true, baseLift: day.type.includes("upper") ? "bench" : "squat", speedType: day.type.includes("upper") ? "up" : "sq", zone: "controlled" })]
+            : bType === "giant"
+              ? [createExerciseObj({ name: "Exercise 1", tag: "Primary" }), createExerciseObj({ name: "Exercise 2", tag: "Secondary" }), createExerciseObj({ name: "Exercise 3", tag: "Core/Delts" })]
+              : [createExerciseObj({ name: "Exercise 1", tag: "Pair 1" }), createExerciseObj({ name: "Exercise 2", tag: "Pair 2" })];
+          day.blocks.push({ id: uid("blk"), type: bType, label: bt.label, rounds: bt.defaultRounds, restBetween: bt.defaultRest, exercises: initEx });
+          autoLabelBlocks(day);
+          saveState(); render();
+          toast(`Added ${bt.short}`);
+        };
+      });
+      document.querySelectorAll("[data-block-field]").forEach((el) => {
+        const evt = el.tagName === "SELECT" ? "change" : "input";
+        el.addEventListener(evt, () => {
+          const day = activeWorkout();
+          const b = day.blocks[Number(el.dataset.blockIdx)];
+          b[el.dataset.blockField] = el.value;
+          if (el.dataset.blockField === "type") autoLabelBlocks(day);
+          saveState();
+          if (el.tagName === "SELECT") render();
+        });
+      });
+      document.querySelectorAll("[data-move-block]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, dir] = btn.dataset.moveBlock.split(":").map(Number);
+          const day = activeWorkout();
+          const ni = bi + dir;
+          if (ni < 0 || ni >= day.blocks.length) return;
+          [day.blocks[bi], day.blocks[ni]] = [day.blocks[ni], day.blocks[bi]];
+          autoLabelBlocks(day);
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-dup-block]").forEach((btn) => {
+        btn.onclick = () => {
+          const bi = Number(btn.dataset.dupBlock);
+          const day = activeWorkout();
+          const copy = deepClone(day.blocks[bi]);
+          copy.id = uid("blk");
+          copy.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; });
+          day.blocks.splice(bi + 1, 0, copy);
+          autoLabelBlocks(day);
+          saveState(); render();
+          toast("Block duplicated");
+        };
+      });
+      document.querySelectorAll("[data-del-block]").forEach((btn) => {
+        btn.onclick = () => {
+          const bi = Number(btn.dataset.delBlock);
+          const day = activeWorkout();
+          const b = day.blocks[bi];
+          showConfirmModal(`Remove "${b.label}"?`, `Removes all ${b.exercises.length} exercises inside this block.`, "Remove Block", () => {
+            day.blocks.splice(bi, 1);
+            autoLabelBlocks(day);
+            saveState(); render();
+            toast("Block removed");
+          });
+        };
+      });
+
+      // Exercise controls
+      document.querySelectorAll("[data-add-ex]").forEach((btn) => {
+        btn.onclick = () => {
+          const bi = Number(btn.dataset.addEx);
+          const day = activeWorkout();
+          const b = day.blocks[bi];
+          const isComp = b.type === "compound";
+          b.exercises.push(createExerciseObj({
+            name: isComp ? "New Compound Lift" : "New Exercise",
+            tag: isComp ? "Compound" : "Accessory",
+            setsReps: isComp ? "4 × 6" : "3 × 10–12",
+            rest: isComp ? "2 min" : "45s",
+            useCalc: isComp,
+            baseLift: day.type.includes("upper") ? "bench" : "squat",
+            speedType: day.type.includes("upper") ? "up" : "sq",
+            zone: "controlled",
+          }));
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-pick-bank]").forEach((btn) => {
+        btn.onclick = () => showPickFromBankModal(Number(btn.dataset.pickBank));
+      });
+      document.querySelectorAll("[data-ex-field]").forEach((el) => {
+        const evt = (el.tagName === "SELECT" || el.type === "checkbox") ? "change" : "input";
+        el.addEventListener(evt, () => {
+          const [bi, ei] = el.dataset.exPath.split(":").map(Number);
+          const ex = activeWorkout().blocks[bi].exercises[ei];
+          const f = el.dataset.exField;
+          if (f === "allowBC") ex.allowBC = el.checked;
+          else if (f === "varRatio") ex.varRatio = parseFloat(el.value) || 1.0;
+          else if (f === "baseLift") { ex.baseLift = el.value; ex.speedType = BASE_LIFTS[el.value].speedType; }
+          else ex[f] = el.value;
+          saveState();
+          if (evt === "change" || f === "varRatio") render();
+        });
+      });
+      document.querySelectorAll("[data-toggle-calc]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei] = btn.dataset.toggleCalc.split(":").map(Number);
+          const ex = activeWorkout().blocks[bi].exercises[ei];
+          ex.useCalc = !ex.useCalc;
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-move-ex]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei, dir] = btn.dataset.moveEx.split(":").map(Number);
+          const arr = activeWorkout().blocks[bi].exercises;
+          const ni = ei + dir;
+          if (ni < 0 || ni >= arr.length) return;
+          [arr[ei], arr[ni]] = [arr[ni], arr[ei]];
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-del-ex]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei] = btn.dataset.delEx.split(":").map(Number);
+          activeWorkout().blocks[bi].exercises.splice(ei, 1);
+          saveState(); render();
+        };
+      });
+
+      // Train & Log bindings
+      document.querySelectorAll("[data-timer-set]").forEach((b) => {
+        b.onclick = () => setTimerSeconds(Number(b.dataset.timerSet));
+      });
+      const tToggle = document.getElementById("timerToggleBtn");
+      if (tToggle) tToggle.onclick = toggleTimer;
+
+      document.querySelectorAll("[data-log-done]").forEach((chk) => {
+        chk.onchange = () => {
+          const [bi, ei] = chk.dataset.logDone.split(":").map(Number);
+          activeWorkout().blocks[bi].exercises[ei].done = chk.checked;
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-log-field]").forEach((inp) => {
+        inp.oninput = () => {
+          const [bi, ei, f] = inp.dataset.logField.split(":");
+          activeWorkout().blocks[Number(bi)].exercises[Number(ei)][f] = inp.value;
+          saveState();
+          // Live update Est 1RM right beside input without losing focus
+          const row = inp.closest("div.flex.items-center");
+          if (row) {
+            const ex = activeWorkout().blocks[Number(bi)].exercises[Number(ei)];
+            const span = row.querySelector("span[title]");
+            const est = calcEpley1RM(ex.logWt, ex.logReps);
+            if (span) span.innerHTML = est ? `1RM: <strong class="text-[var(--foreground)]">${est}</strong>` : "";
+          }
+        };
+      });
+      document.querySelectorAll("[data-use-rec]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei, wt] = btn.dataset.useRec.split(":");
+          activeWorkout().blocks[Number(bi)].exercises[Number(ei)].logWt = wt;
+          saveState(); render();
+          toast(`Set ${wt} lbs`);
+        };
+      });
+      const chkAll = document.getElementById("btnCheckAllDay");
+      if (chkAll) chkAll.onclick = () => {
+        const d = activeWorkout();
+        const pr = workoutProgress(d);
+        const target = !(pr.done === pr.total && pr.total > 0);
+        d.blocks.forEach((b) => b.exercises.forEach((e) => { e.done = target; }));
+        saveState(); render();
+      };
+
+      // Settings / 1RM / VBT bindings
+      document.querySelectorAll("[data-max-key]").forEach((inp) => {
+        inp.oninput = () => {
+          activeProgram().maxes[inp.dataset.maxKey] = Math.max(0, parseFloat(inp.value) || 0);
+          saveState();
+        };
+        inp.onchange = () => render();
+      });
+      const bcChk = document.getElementById("chkBandsChains");
+      if (bcChk) bcChk.onchange = () => {
+        activeProgram().bandsChains = bcChk.checked;
+        saveState(); render();
+        toast(bcChk.checked ? "Bands/Chains ON (bar weight % active)" : "Straight Weight mode ON");
+      };
+      const selSplit = document.getElementById("selSplit");
+      if (selSplit) selSplit.onchange = () => {
+        activeProgram().split = selSplit.value; saveState();
+      };
+      document.querySelectorAll("[data-zone-idx]").forEach((inp) => {
+        inp.onchange = () => {
+          const zi = Number(inp.dataset.zoneIdx);
+          const f = inp.dataset.zoneField;
+          activeProgram().speedZones[zi][f] = Math.max(0.2, Math.min(1.2, (parseFloat(inp.value) || 60) / 100));
+          saveState(); render();
+        };
+      });
+      const rstZ = document.getElementById("btnResetZones");
+      if (rstZ) rstZ.onclick = () => {
+        activeProgram().speedZones = deepClone(DEFAULT_SPEED_ZONES);
+        saveState(); render();
+        toast("Bar speed zones reset to defaults");
+      };
+
+      // Exercise Bank bindings
+      const bankS = document.getElementById("bankSearch");
+      if (bankS) bankS.oninput = (e) => {
+        state.bankQuery = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const el = document.getElementById("bankSearch");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      };
+      document.querySelectorAll("[data-bank-cat]").forEach((btn) => {
+        btn.onclick = () => { state.bankFilter = btn.dataset.bankCat; render(); };
+      });
+      document.querySelectorAll("[data-quick-add-ex]").forEach((btn) => {
+        btn.onclick = () => {
+          const day = activeWorkout();
+          if (!day) { toast("Select a workout first", "warn"); return; }
+          if (!day.blocks.length) {
+            day.blocks.push({ id: uid("blk"), type: "superset", label: "Superset A", rounds: "3 rounds", restBetween: "45s", exercises: [] });
+          }
+          const targetBlk = day.blocks[Math.min(1, day.blocks.length - 1)];
+          const isComp = targetBlk.type === "compound";
+          targetBlk.exercises.push(createExerciseObj({
+            name: btn.dataset.quickAddEx,
+            tag: btn.dataset.quickAddCat.split("—")[0].trim().slice(0, 14),
+            setsReps: isComp ? "4 × 6" : "3 × 10–12",
+            rest: isComp ? "2 min" : "45s",
+            useCalc: isComp,
+          }));
+          saveState();
+          toast(`Added "${btn.dataset.quickAddEx}" → ${day.name} (${targetBlk.label})`);
+        };
+      });
+
+      // Overview bindings
+      document.querySelectorAll("[data-jump-week]").forEach((tr) => {
+        tr.onclick = () => { state.activeWeekIdx = Number(tr.dataset.jumpWeek); state.activeWorkoutIdx = 0; state.activeTab = "builder"; saveState(); render(); };
+      });
+      const bCsv = document.getElementById("btnExportCsv"); if (bCsv) bCsv.onclick = exportCsv;
+      const bJson = document.getElementById("btnExportJson"); if (bJson) bJson.onclick = exportJson;
+      const bImp = document.getElementById("btnImportJson");
+      if (bImp) bImp.onclick = () => document.getElementById("jsonFileInput").click();
+      const bRst = document.getElementById("btnResetDefault");
+      if (bRst) bRst.onclick = () => {
+        showConfirmModal("Reset default 12-week program?", "Replaces your active program with the original 12-week Conjugate template.", "Reset Program", () => {
+          const fresh = inflateDefaultProgram();
+          const idx = state.programs.findIndex((p) => p.id === state.activeProgramId);
+          if (idx >= 0) state.programs[idx] = fresh;
+          else state.programs.push(fresh);
+          state.activeProgramId = fresh.id;
+          state.activeWeekIdx = 0;
+          state.activeWorkoutIdx = 0;
+          saveState(); render();
+          toast("Default 12-week program restored");
+        });
+      };
+    }
+
+    // Global Header Controls
+    document.getElementById("programSelect").onchange = (e) => {
+      state.activeProgramId = e.target.value;
+      state.activeWeekIdx = 0;
+      state.activeWorkoutIdx = 0;
+      saveState(); render();
+    };
+    document.getElementById("btnNewProgram").onclick = showNewProgramModal;
+    document.querySelectorAll("#mainTabs .tab-btn").forEach((b) => {
+      b.onclick = () => { state.activeTab = b.dataset.tab; saveState(); render(); };
+    });
+
+    const menuEl = document.getElementById("programMenu");
+    document.getElementById("btnProgramMenu").onclick = (e) => {
+      e.stopPropagation();
+      const r = e.currentTarget.getBoundingClientRect();
+      menuEl.style.top = `${r.bottom + 6}px`;
+      menuEl.style.right = `${Math.max(12, window.innerWidth - r.right)}px`;
+      menuEl.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => menuEl.classList.add("hidden"));
+    menuEl.querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => {
+        menuEl.classList.add("hidden");
+        const act = btn.dataset.action;
+        if (act === "rename-prog") showRenameModal();
+        else if (act === "dup-prog") {
+          const copy = deepClone(activeProgram());
+          copy.id = uid("prog");
+          copy.name = `${copy.name} (Copy)`;
+          state.programs.push(copy);
+          state.activeProgramId = copy.id;
+          saveState(); render();
+          toast("Program duplicated");
+        } else if (act === "export-csv") exportCsv();
+        else if (act === "export-json") exportJson();
+        else if (act === "del-prog") {
+          if (state.programs.length <= 1) { toast("Cannot delete your only program", "warn"); return; }
+          const p = activeProgram();
+          showConfirmModal(`Delete "${p.name}"?`, "This removes the program from this browser.", "Delete", () => {
+            state.programs = state.programs.filter((x) => x.id !== p.id);
+            state.activeProgramId = state.programs[0].id;
+            state.activeWeekIdx = 0; state.activeWorkoutIdx = 0;
+            saveState(); render();
+            toast("Program deleted");
+          });
+        }
+      };
+    });
+
+    // JSON Import Handler
+    document.getElementById("jsonFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!imported || !Array.isArray(imported.weeks)) throw new Error("Invalid format");
+          imported.id = uid("prog");
+          imported.name = imported.name || "Imported Program";
+          if (!imported.speedZones) imported.speedZones = deepClone(DEFAULT_SPEED_ZONES);
+          if (!imported.maxes) imported.maxes = { squat: 315, bench: 225, deadlift: 405, ohp: 145, row: 205 };
+          state.programs.push(imported);
+          state.activeProgramId = imported.id;
+          state.activeWeekIdx = 0; state.activeWorkoutIdx = 0;
+          saveState(); render();
+          toast(`Imported "${imported.name}"`);
+        } catch (err) {
+          toast("Could not import JSON file", "err");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    };
+
+    // Theme-change redraw hook
+    window.addEventListener("themechange", render);
+
+    // Boot!
+    render();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
