@@ -153,7 +153,14 @@ h1, h2, h3, p { margin: 0; }
 .max-w-\[200px\] { max-width: 200px; }
 .max-w-\[205px\] { max-width: 205px; }
 .max-h-\[200px\] { max-height: 200px; }
-.max-h-\[80vh\] { max-height: 80vh; }
+.max-h-\[80vh\] { max-height: 80vh; max-height: 80dvh; }
+.max-h-\[85vh\] { max-height: 85vh; max-height: 85dvh; }
+.max-h-\[86vh\] { max-height: 86vh; max-height: 86dvh; }
+.max-h-\[280px\] { max-height: 280px; }
+.min-h-0 { min-height: 0; }
+.text-\[var\(--warning\)\] { color: var(--warning); }
+.accent-\[var\(--warning\)\] { accent-color: var(--warning); }
+.hover\:border-\[var\(--warning\)\]:hover { border-color: var(--warning); }
 .w-full { width: 100%; }
 .w-1\.5 { width: 0.375rem; }
 .w-2 { width: 0.5rem; }
@@ -532,8 +539,25 @@ h1, h2, h3, p { margin: 0; }
       align-items: center;
       justify-content: center;
       z-index: 60;
-      padding: 1rem;
+      padding: 0.75rem;
       backdrop-filter: blur(2px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .modal-scroll-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    .overflow-y-auto {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
     .toast-wrap {
       position: fixed;
@@ -1622,57 +1646,240 @@ h1, h2, h3, p { margin: 0; }
       return { ok: missing.length === 0, missing };
     }
 
+
+    // Muscle-group equivalence families so users can freely swap e.g.
+    // Back Squat <-> Leg Press / Hack Squat / Split Squat,
+    // Bent-Over Row <-> Seated Cable Row / Chest-Supported Row / Lat Pulldown, etc.
+    const MUSCLE_GROUP_INFO = {
+      quads_legs: {
+        label: "Quads & Lower Push",
+        patterns: ["me_squat", "de_squat", "quad_acc", "unilat"],
+        extras: [
+          "Leg Press", "Hack Squat", "Pendulum Squat", "Belt Squat",
+          "Box Squat (parallel)", "High-Bar Back Squat", "Pause Back Squat",
+          "Front Squat (Barbell)", "Safety Bar (SSB) Squat", "Bulgarian Split Squat (DB)",
+          "Walking Lunges (DB)", "Reverse Lunge (DB)", "Weighted Box Step-Up",
+          "Heels-Elevated Goblet Squat (DB)", "Leg Extension", "Spanish Squat",
+          "Sissy Squat", "Smith Machine Squat", "Single-Leg Press"
+        ],
+      },
+      posterior_chain: {
+        label: "Posterior Chain (Hams / Glutes / Back)",
+        patterns: ["me_hinge", "de_pull", "hinge_acc", "ham_iso", "glute_acc"],
+        extras: [
+          "Conventional Deadlift", "Sumo Deadlift", "Trap Bar Deadlift",
+          "Deficit Deadlift", "Paused Deadlift", "2-in. Block Pull", "Rack Pull",
+          "Barbell Romanian Deadlift (RDL)", "Snatch-Grip RDL", "Stiff-Leg Deadlift",
+          "DB Romanian Deadlift", "Single-Leg DB RDL", "Good Morning (BB/SSB)",
+          "45° Weighted Back Extension", "Reverse Hyper", "Barbell Hip Thrust",
+          "B-Stance Hip Thrust", "Glute Bridge", "Cable Pull-Through",
+          "Glute-Ham Raise", "Seated Hamstring Curl", "Lying Hamstring Curl",
+          "Single-Leg Hamstring Curl", "Nordic Curl (eccentric)", "Kettlebell Swing"
+        ],
+      },
+      back_lats: {
+        label: "Back & Lats (Pull)",
+        patterns: ["row_horiz", "pull_vert"],
+        extras: [
+          "Seated Cable Row (neutral)", "Seated Cable Row (wide)", "Single-Arm Cable Row",
+          "Bent-Over Barbell Row", "Pendlay Row", "Yates Row",
+          "Chest-Supported T-Bar Row", "Chest-Supported DB Row", "Seal Row",
+          "Single-Arm DB Row", "Kroc Row", "Meadows Row / Landmine Row",
+          "Inverted Row", "Machine Row", "Banded Seated Row",
+          "Weighted Pull-Ups", "Chin-Ups", "Wide-Grip Lat Pulldown",
+          "Neutral-Grip Lat Pulldown", "Single-Arm Cable Pulldown",
+          "Straight-Arm Cable Pulldown", "DB Pullover"
+        ],
+      },
+      chest_push: {
+        label: "Chest & Horizontal Press",
+        patterns: ["me_press", "de_bench", "chest_acc"],
+        extras: [
+          "Barbell Bench Press", "Pause Competition Bench", "Close-Grip Bench Press",
+          "Floor Press (Barbell)", "Incline Barbell Bench (30°)", "1-Board / Pin Press",
+          "Swiss Bar Bench Press", "Flat Dumbbell Bench Press", "Incline DB Bench Press",
+          "Low-Incline DB Press (15°)", "Machine / Hammer Strength Chest Press",
+          "Smith Machine Bench Press", "Weighted Dips (chest lean)",
+          "Cable Chest Fly (mid)", "Low-to-High Cable Fly", "Incline DB Fly",
+          "Pec Deck / Machine Fly", "Weighted / Deficit Push-Ups"
+        ],
+      },
+      shoulders: {
+        label: "Shoulders & Delts",
+        patterns: ["ohp", "lat_delt"],
+        extras: [
+          "Standing Barbell OHP", "Seated Barbell OHP", "Seated DB Overhead Press",
+          "Standing DB Overhead Press", "Push Press (Barbell)", "Z-Press",
+          "Arnold Press (DB)", "Machine Shoulder Press", "Landmine Press",
+          "Single-Arm KB Press", "DB Lateral Raise", "Cable Lateral Raise",
+          "Machine Lateral Raise", "Leaning Cable Lateral Raise", "DB Upright Row"
+        ],
+      },
+      rear_delts: {
+        label: "Rear Delts & Upper Back",
+        patterns: ["rear_delt"],
+        extras: [
+          "Cable Face Pulls", "Band Pull-Aparts", "Reverse Pec Deck",
+          "Chest-Supported Rear Delt Fly", "Bent-Over DB Rear Delt Fly",
+          "Rear Delt Cable Cross-Pull", "Incline Y-T-W Raise",
+          "Barbell Shrug", "Dumbbell Shrug", "Trap Bar Shrug"
+        ],
+      },
+      triceps: {
+        label: "Triceps",
+        patterns: ["tricep"],
+        extras: [
+          "Cable Rope Pushdown", "V-Bar Cable Pushdown", "Straight-Bar Pushdown",
+          "Overhead Cable Triceps Ext", "EZ-Bar Skull Crushers", "DB Skull Crushers",
+          "Rolling DB Triceps Ext", "JM Press", "Close-Grip Bench Press",
+          "Weighted Parallel Dips", "Close-Grip Push-Ups", "Dumbbell Kickback"
+        ],
+      },
+      biceps: {
+        label: "Biceps & Forearms",
+        patterns: ["bicep"],
+        extras: [
+          "EZ-Bar Bicep Curl", "Standing DB Curl", "Incline DB Curl",
+          "Hammer Curl", "Cross-Body Hammer Curl", "Cable Rope Curl",
+          "Straight-Bar Cable Curl", "Preacher / Spider Curl", "Reverse EZ-Bar Curl"
+        ],
+      },
+      calves: {
+        label: "Calves",
+        patterns: ["calf"],
+        extras: [
+          "Standing Calf Raise", "Seated Calf Raise", "Leg Press Calf Press",
+          "Single-Leg Standing Calf Raise", "Donkey Calf Raise", "DB Calf Raise"
+        ],
+      },
+      core: {
+        label: "Core & Abs",
+        patterns: ["core_ext", "core_rot", "core_flex", "core_carry"],
+        extras: [
+          "Ab Wheel Rollout", "Weighted Deadbug", "RKC Plank", "Long-Lever Plank",
+          "Hollow Body Hold", "Bodysaw (TRX/Sliders)", "Stability Ball Stir-the-Pot",
+          "Cable Pallof Press", "Banded Pallof Press", "Landmine Anti-Rotation Press",
+          "Cable Woodchop", "Plank Shoulder Taps", "Renegade Row (DB)",
+          "Hanging Leg Raise", "Toes-to-Bar", "Garhammer Raise", "Cable Rope Crunch",
+          "Reverse Crunch", "Bicycle Crunch", "Heavy Farmer's Carry",
+          "Single-Arm Suitcase Carry", "Overhead Waiter Walk", "Front-Rack KB March"
+        ],
+      },
+      cond: {
+        label: "Conditioning / Cardio",
+        patterns: ["cond"],
+        extras: [
+          "Sled Push / Prowler", "Backward Sled Drag", "Kettlebell Swing",
+          "Assault Bike Sprint", "Concept2 Row Sprint", "SkiErg",
+          "Battle Ropes", "Slam Ball Slams", "DB Thruster", "Barbell Complex",
+          "Burpees", "Box Jumps", "Broad Jumps", "Jump Rope", "Mountain Climbers"
+        ],
+      },
+    };
+
+    function getMuscleGroupForPattern(pattern) {
+      for (const [mgKey, info] of Object.entries(MUSCLE_GROUP_INFO)) {
+        if (info.patterns.includes(pattern)) return { key: mgKey, ...info };
+      }
+      return null;
+    }
+
+    function guessDefaultRatioForLift(name, baseLift) {
+      const n = (name || "").toLowerCase();
+      if (n.includes("box squat")) return { ratio: 0.92, base: "squat", stype: "sq", bc: true };
+      if (n.includes("front squat")) return { ratio: 0.82, base: "squat", stype: "sq", bc: false };
+      if (n.includes("pause") && n.includes("squat")) return { ratio: 0.90, base: "squat", stype: "sq", bc: false };
+      if (n.includes("back squat") || n.includes("safety bar") || n.includes("ssb")) return { ratio: 0.95, base: "squat", stype: "sq", bc: true };
+      if (n.includes("trap bar") || n.includes("block pull")) return { ratio: 1.05, base: "deadlift", stype: "dl", bc: true };
+      if (n.includes("deficit") && n.includes("deadlift")) return { ratio: 0.90, base: "deadlift", stype: "dl", bc: false };
+      if (n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg")) return { ratio: 0.72, base: "deadlift", stype: "dl", bc: false };
+      if (n.includes("deadlift") && !n.includes("db")) return { ratio: 1.00, base: "deadlift", stype: "dl", bc: true };
+      if (n.includes("close-grip")) return { ratio: 0.92, base: "bench", stype: "up", bc: false };
+      if (n.includes("floor press")) return { ratio: 0.90, base: "bench", stype: "up", bc: false };
+      if (n.includes("incline barbell")) return { ratio: 0.82, base: "bench", stype: "up", bc: false };
+      if (n.includes("barbell bench") || n.includes("competition bench") || n.includes("speed bench") || n.includes("swiss bar")) return { ratio: 0.95, base: "bench", stype: "up", bc: true };
+      if (n.includes("push press")) return { ratio: 1.18, base: "ohp", stype: "up", bc: false };
+      if (n.includes("ohp") || n.includes("overhead press") && !n.includes("db") && !n.includes("machine")) return { ratio: 1.00, base: "ohp", stype: "up", bc: false };
+      if (n.includes("pendlay") || n.includes("yates") || n.includes("barbell row") || n.includes("t-bar row")) return { ratio: 1.00, base: "row", stype: "up", bc: false };
+      return null;
+    }
+
     function getSimilarCandidates(pattern, prog, currentName = "") {
       const seen = new Set();
       const out = [];
       const curLower = (currentName || "").toLowerCase().trim();
-      const add = (cand) => {
+      const mg = getMuscleGroupForPattern(pattern);
+      const allowedPatterns = mg ? mg.patterns : [pattern];
+
+      const add = (cand, rank) => {
         const key = (cand.name || "").toLowerCase().trim();
         if (!key || seen.has(key) || key === curLower) return;
         seen.add(key);
         const eqStatus = getEquipmentStatus(cand.name, prog);
-        out.push({ ...cand, pattern, eqOk: eqStatus.ok, missing: eqStatus.missing });
+        const detPat = cand.pattern || detectPattern({ name: cand.name, tag: "" });
+        const subLabel = PATTERN_LABELS[detPat] || (mg ? mg.label : "Similar Movement");
+        const liftHint = guessDefaultRatioForLift(cand.name, cand.base);
+        out.push({
+          ...cand,
+          pattern: detPat,
+          subLabel,
+          sameExact: detPat === pattern,
+          ratio: cand.ratio !== undefined ? cand.ratio : (liftHint ? liftHint.ratio : undefined),
+          base: cand.base || (liftHint ? liftHint.base : undefined),
+          stype: cand.stype || (liftHint ? liftHint.stype : undefined),
+          bc: cand.bc !== undefined ? cand.bc : (liftHint ? liftHint.bc : undefined),
+          eqOk: eqStatus.ok,
+          missing: eqStatus.missing,
+          rank,
+        });
       };
 
-      // 1) Curated options from TAILOR_OPTIONS for this exact pattern
-      (TAILOR_OPTIONS[pattern] || []).forEach((c) => add(c));
+      // 1) Exact same sub-pattern from TAILOR_OPTIONS (rank 0)
+      (TAILOR_OPTIONS[pattern] || []).forEach((c) => add({ ...c, pattern }, 0));
 
-      // 2) Matching options from Exercise Bank
-      const kws = PATTERN_TO_BANK_KEYWORDS[pattern] || [];
-      if (kws.length) {
+      // 2) Curated muscle-group equivalents (e.g., Back Squat -> Leg Press / Hack Squat, BB Row -> Cable Row)
+      if (mg) {
+        mg.extras.forEach((nm) => {
+          const det = detectPattern({ name: nm, tag: "" });
+          add({ name: nm, reqs: detectReqs(nm), pattern: det }, det === pattern ? 0 : 1);
+        });
+        // Also pull all sibling TAILOR_OPTIONS in same muscle group
+        allowedPatterns.forEach((sib) => {
+          if (sib === pattern) return;
+          (TAILOR_OPTIONS[sib] || []).forEach((c) => add({ ...c, pattern: sib }, 1));
+        });
+      }
+
+      // 3) Matching Exercise Bank items in same muscle group
+      const kws = new Set();
+      allowedPatterns.forEach((p) => (PATTERN_TO_BANK_KEYWORDS[p] || []).forEach((k) => kws.add(k)));
+      if (kws.size) {
         getExerciseBank().forEach((b) => {
           const catL = b.cat.toLowerCase();
-          if (kws.some((kw) => catL.includes(kw))) {
+          if ([...kws].some((kw) => catL.includes(kw))) {
             b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => {
               const nm = raw.trim();
               if (!nm) return;
-              // Ensure the bank item actually matches the same pattern if pattern is specific
               const det = detectPattern({ name: nm, tag: "" });
-              if (pattern === "general" || det === pattern || (["me_squat","de_squat"].includes(pattern) && ["me_squat","quad_acc"].includes(det)) || (["me_hinge","de_pull"].includes(pattern) && ["me_hinge","hinge_acc"].includes(det)) || (["me_press","de_bench"].includes(pattern) && ["me_press","chest_acc"].includes(det))) {
-                add({ name: nm, reqs: detectReqs(nm) });
-              }
+              add({ name: nm, reqs: detectReqs(nm), pattern: det }, det === pattern ? 0 : 2);
             }));
           }
         });
       }
 
-      // 3) For general pattern fallback, include current equipment-friendly alternatives from bank
-      if (!out.length) {
-        getExerciseBank().slice(0, 6).forEach((b) => {
-          b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => add({ name: raw.trim(), reqs: detectReqs(raw.trim()) })));
-        });
-      }
-
-      // Sort available-equipment matches first
-      out.sort((a, b) => Number(b.eqOk) - Number(a.eqOk));
+      // Sort: Available in gym FIRST, then exact sub-pattern, then sibling muscle-group alternatives
+      out.sort((a, b) => (Number(b.eqOk) - Number(a.eqOk)) || (a.rank - b.rank) || a.name.localeCompare(b.name));
       return out;
     }
 
     function getAllOtherCandidates(excludePattern, prog) {
       const seen = new Set();
       const out = [];
+      const mg = getMuscleGroupForPattern(excludePattern);
+      const excludedPats = new Set(mg ? mg.patterns : [excludePattern]);
+
       Object.entries(TAILOR_OPTIONS).forEach(([pat, list]) => {
-        if (pat === excludePattern) return;
+        if (excludedPats.has(pat)) return;
         list.forEach((c) => {
           const k = c.name.toLowerCase();
           if (seen.has(k)) return;
@@ -1687,7 +1894,7 @@ h1, h2, h3, p { margin: 0; }
           const k = nm.toLowerCase();
           if (!nm || seen.has(k)) return;
           const pat = detectPattern({ name: nm, tag: "" });
-          if (pat === excludePattern) return;
+          if (excludedPats.has(pat)) return;
           seen.add(k);
           const eqStatus = getEquipmentStatus(nm, prog);
           out.push({ name: nm, reqs: detectReqs(nm), pattern: pat, patternLabel: PATTERN_LABELS[pat] || b.cat, eqOk: eqStatus.ok, missing: eqStatus.missing });
@@ -1711,20 +1918,23 @@ h1, h2, h3, p { margin: 0; }
         ex.origTempo = ex.tempo;
         ex.origTag = ex.tag;
         ex.origPattern = planPat;
+        ex.origUseCalc = !!ex.useCalc;
       }
       ex.name = cand.name;
-      if (ex.useCalc && cand.ratio !== undefined) {
-        ex.varRatio = cand.ratio;
-        if (cand.base) ex.baseLift = cand.base;
-        if (cand.stype) ex.speedType = cand.stype;
-        if (cand.bc !== undefined) ex.allowBC = !!cand.bc;
-      } else if (ex.useCalc && isDeviation && cand.base === undefined) {
-        // Off-pattern compound/accessory swap: leave ratio sensible or turn off 1RM calc if clearly non-compound
-        const newPat = cand.pattern || detectPattern({ name: cand.name, tag: "" });
-        if (!["me_squat","me_hinge","me_press","de_squat","de_pull","de_bench","ohp","row_horiz"].includes(newPat)) {
-          ex.useCalc = false;
-          ex.origUseCalc = true;
-        }
+
+      // Smart 1RM calculator handling: barbell/ratio-backed lifts keep/update calc;
+      // machine/isolation swaps like Leg Press or Seated Cable Row switch cleanly to RPE-based logging!
+      const ratioGuess = (cand.ratio !== undefined && cand.base) ? cand : guessDefaultRatioForLift(cand.name, cand.base);
+      if (ex.origUseCalc && ratioGuess && ratioGuess.ratio !== undefined) {
+        ex.useCalc = true;
+        ex.varRatio = ratioGuess.ratio;
+        if (ratioGuess.base) ex.baseLift = ratioGuess.base;
+        if (ratioGuess.stype) ex.speedType = ratioGuess.stype;
+        if (ratioGuess.bc !== undefined) ex.allowBC = !!ratioGuess.bc;
+      } else if (ex.useCalc && !ratioGuess) {
+        ex.useCalc = false;
+        if (!ex.notes) ex.notes = "RPE 8–9";
+        if (!ex.tempo) ex.tempo = "Controlled (2–3s ecc.)";
       }
       if (cand.tempo) ex.tempo = cand.tempo;
 
@@ -1748,7 +1958,7 @@ h1, h2, h3, p { margin: 0; }
       ex.allowBC = ex.origBC;
       if (ex.origTempo !== undefined) ex.tempo = ex.origTempo;
       if (ex.origTag !== undefined) ex.tag = ex.origTag;
-      if (ex.origUseCalc) ex.useCalc = true;
+      if (ex.origUseCalc !== undefined) ex.useCalc = ex.origUseCalc;
       delete ex.origName; delete ex.origRatio; delete ex.origBase; delete ex.origType; delete ex.origBC;
       delete ex.origTempo; delete ex.origTag; delete ex.origPattern; delete ex.origUseCalc;
       delete ex.deviated; delete ex.deviationFromPattern; delete ex.deviationReason;
@@ -2109,12 +2319,14 @@ h1, h2, h3, p { margin: 0; }
     function openModal(html) {
       const host = document.getElementById("modalHost");
       host.innerHTML = `<div class="modal-backdrop" id="activeModalBackdrop">${html}</div>`;
+      document.body.style.overflow = "hidden";
       host.querySelector("#activeModalBackdrop").addEventListener("click", (ev) => {
         if (ev.target.id === "activeModalBackdrop") closeModal();
       });
     }
     function closeModal() {
       document.getElementById("modalHost").innerHTML = "";
+      document.body.style.overflow = "";
     }
 
     // Rest Timer (Train tab)
@@ -3009,7 +3221,7 @@ h1, h2, h3, p { margin: 0; }
           <div class="p-3 border-b border-[var(--border)]">
             <input id="bankModalSearch" class="field w-full" placeholder="Filter by exercise or muscle..." autofocus />
           </div>
-          <div id="bankModalList" class="p-3.5 overflow-y-auto space-y-3 scrollbar-thin">${renderItems("")}</div>
+          <div id="bankModalList" class="p-3.5 modal-scroll-body space-y-3 scrollbar-thin">${renderItems("")}</div>
         </div>`);
 
       const bindPicks = () => {
@@ -3366,23 +3578,32 @@ h1, h2, h3, p { margin: 0; }
 
       const plannedPat = getPlannedPattern(ex);
       const patLabel = PATTERN_LABELS[plannedPat] || "General Movement";
+      const mg = getMuscleGroupForPattern(plannedPat);
+      const mgLabel = mg ? mg.label : patLabel;
       const similarAll = getSimilarCandidates(plannedPat, prog, ex.name);
       const otherAll = getAllOtherCandidates(plannedPat, prog);
 
       let onlyAvail = false;
+      let simQuery = "";
       let devAck = false;
       let devQuery = "";
+      let currentSimList = [];
 
       const renderSimilar = () => {
-        const list = onlyAvail ? similarAll.filter((c) => c.eqOk) : similarAll;
-        if (!list.length) {
-          return `<p class="text-xs text-[var(--muted-foreground)] py-2">No ${onlyAvail ? "available-equipment " : ""}similar exercises found. Toggle off the filter or acknowledge a deviation below.</p>`;
+        const q = simQuery.toLowerCase().trim();
+        currentSimList = similarAll.filter((c) => {
+          if (onlyAvail && !c.eqOk) return false;
+          if (!q) return true;
+          return (c.name + " " + (c.subLabel || "")).toLowerCase().includes(q);
+        });
+        if (!currentSimList.length) {
+          return `<p class="text-xs text-[var(--muted-foreground)] py-2">No matching same-muscle exercises. Clear the filter or acknowledge a deviation below.</p>`;
         }
-        return list.map((c, idx) => `
+        return currentSimList.map((c, idx) => `
           <button class="w-full text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] hover:bg-[var(--secondary)] transition-colors flex items-center justify-between gap-2 cursor-pointer" data-swap-sim="${idx}">
             <div class="min-w-0">
               <div class="font-medium text-xs">${esc(c.name)}</div>
-              <div class="text-xs text-[var(--muted-foreground)]">${c.ratio ? `${Math.round(c.ratio * 100)}% of ${BASE_LIFTS[c.base]?.label || "base"} 1RM · ` : ""}Same pattern (${esc(patLabel)})</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${esc(c.subLabel)}${c.ratio && c.base ? ` · ${Math.round(c.ratio * 100)}% of ${BASE_LIFTS[c.base]?.label || "base"}` : " · RPE-based"}</div>
             </div>
             <span class="shrink-0 px-1.5 py-0.5 rounded text-xs font-medium ${c.eqOk ? "soft-badge-success" : "soft-badge-warning"}">${c.eqOk ? "In Gym" : `Needs ${esc(c.missing[0] || "gear")}`}</span>
           </button>`).join("");
@@ -3392,7 +3613,7 @@ h1, h2, h3, p { margin: 0; }
         const q = devQuery.toLowerCase().trim();
         const list = otherAll
           .filter((c) => !q || (c.name + " " + c.patternLabel).toLowerCase().includes(q))
-          .slice(0, 24);
+          .slice(0, 40);
         if (!list.length) return `<p class="text-xs text-[var(--muted-foreground)] py-1">No matching exercises.</p>`;
         return list.map((c) => `
           <button class="w-full text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--warning)] transition-colors flex items-center justify-between gap-2 cursor-pointer" data-swap-dev-pick="${esc(c.name)}" data-swap-dev-pat="${esc(c.pattern)}">
@@ -3406,70 +3627,71 @@ h1, h2, h3, p { margin: 0; }
 
       openModal(`
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[86vh] flex flex-col shadow-xl overflow-hidden">
-          <div class="p-3.5 border-b border-[var(--border)] flex items-start justify-between gap-2">
+          <div class="p-3.5 border-b border-[var(--border)] flex items-start justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(patLabel)}</span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(mgLabel)}</span>
                 ${ex.deviated ? `<span class="dev-badge">Deviated</span>` : ""}
               </div>
               <h3 class="font-semibold text-base">Swap "${esc(ex.name)}"</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">Only similar movements are unlocked by default to keep your workout balanced.</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Showing alternatives targeting <strong>${esc(mgLabel)}</strong> (e.g., squat ↔ leg press, barbell row ↔ cable row).</p>
             </div>
             <button class="btn btn-ghost btn-icon shrink-0" id="mClose">×</button>
           </div>
 
-          <div class="p-3.5 overflow-y-auto space-y-4 scrollbar-thin">
+          <div class="p-3.5 modal-scroll-body space-y-4 scrollbar-thin">
             ${ex.origName ? `
               <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>Currently swapped from <strong>${esc(ex.origName)}</strong>${ex.deviationReason ? ` (${esc(ex.deviationReason)})` : ""}.</span>
                 <button class="btn btn-secondary text-xs" id="btnSwapRestore">Restore Original</button>
               </div>` : ""}
 
-            <!-- Section 1: Similar Exercises -->
+            <!-- Section 1: Same Muscle Group Alternatives -->
             <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold">Similar Exercises (${esc(patLabel)})</span>
+                <span class="text-xs font-semibold">Same Muscle Group — ${esc(mgLabel)} (<span id="swapSimCount">${similarAll.length}</span>)</span>
                 <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
                   <input type="checkbox" class="accent-[var(--primary)]" id="swapOnlyAvail" />
                   Only my equipment
                 </label>
               </div>
+              <input id="swapSimSearch" class="field w-full" placeholder="Search similar exercises (e.g., leg press, cable row, DB)..." />
               <div id="swapSimList" class="space-y-1.5">${renderSimilar()}</div>
             </div>
 
-            <!-- Section 2: Guarded Deviation Area -->
+            <!-- Section 2: Different Muscle Group (Deviation Acknowledgment Required) -->
             <div class="p-3 rounded-xl border border-[var(--border)] space-y-2.5" style="background:color-mix(in srgb, var(--warning) 6%, var(--card))">
               <div>
-                <div class="text-xs font-semibold" style="color:var(--warning)">Different Pattern / Custom Swap (Deviation)</div>
-                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Choosing an exercise outside <strong>${esc(patLabel)}</strong> changes the planned muscle target and Conjugate balance.</p>
+                <div class="text-xs font-semibold text-[var(--warning)]">Different Muscle Group / Custom Swap (Deviation)</div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Choosing an exercise outside <strong>${esc(mgLabel)}</strong> changes the muscle target and workout balance.</p>
               </div>
               <label class="flex items-start gap-2 text-xs font-medium cursor-pointer select-none">
                 <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[var(--warning)] shrink-0" id="swapDevAck" />
-                <span>I acknowledge this deviates from the planned <strong>${esc(patLabel)}</strong> movement pattern.</span>
+                <span>I acknowledge this deviates from the planned <strong>${esc(mgLabel)}</strong> muscle group.</span>
               </label>
 
               <div id="swapDevArea" class="space-y-2 locked-box">
-                <input id="swapDevReason" class="field w-full" placeholder="Reason (optional, e.g., knee tweak, machine taken)" />
+                <input id="swapDevReason" class="field w-full" placeholder="Reason (optional, e.g., injury, machine taken)" />
                 <div class="flex gap-2">
                   <input id="swapDevCustom" class="field flex-1" placeholder="Enter custom exercise name..." />
                   <button id="btnSwapDevCustom" class="btn btn-danger" disabled>Apply Deviation</button>
                 </div>
-                <input id="swapDevSearch" class="field w-full" placeholder="Or search other movement patterns..." />
-                <div id="swapOtherList" class="space-y-1.5 max-h-[200px] overflow-y-auto scrollbar-thin">${renderOther()}</div>
+                <input id="swapDevSearch" class="field w-full" placeholder="Or search other muscle groups..." />
+                <div id="swapOtherList" class="space-y-1.5">${renderOther()}</div>
               </div>
             </div>
           </div>
         </div>`);
 
       const bindSim = () => {
-        const list = onlyAvail ? similarAll.filter((c) => c.eqOk) : similarAll;
+        document.getElementById("swapSimCount").textContent = String(currentSimList.length);
         document.querySelectorAll("[data-swap-sim]").forEach((btn) => {
           btn.onclick = () => {
-            const cand = list[Number(btn.dataset.swapSim)];
+            const cand = currentSimList[Number(btn.dataset.swapSim)];
             if (!cand) return;
             applyExerciseSwap(ex, cand, { isDeviation: false, plannedPattern: plannedPat });
             saveState(); closeModal(); render();
-            toast(`Swapped to ${cand.name} (same pattern)`);
+            toast(`Swapped to ${cand.name} (${mgLabel})`);
           };
         });
       };
@@ -3480,7 +3702,7 @@ h1, h2, h3, p { margin: 0; }
             if (!devAck) { toast("Acknowledge the deviation first", "warn"); return; }
             const nm = btn.dataset.swapDevPick;
             const cand = otherAll.find((c) => c.name === nm) || { name: nm, pattern: btn.dataset.swapDevPat };
-            const reason = (document.getElementById("swapDevReason").value || "").trim() || "Different pattern";
+            const reason = (document.getElementById("swapDevReason").value || "").trim() || "Different muscle group";
             applyExerciseSwap(ex, cand, { isDeviation: true, acknowledged: true, reason, plannedPattern: plannedPat });
             saveState(); closeModal(); render();
             toast(`Swapped to ${nm} (deviation logged)`, "warn");
@@ -3504,18 +3726,18 @@ h1, h2, h3, p { margin: 0; }
         document.getElementById("swapSimList").innerHTML = renderSimilar();
         bindSim();
       };
+      document.getElementById("swapSimSearch").oninput = (e) => {
+        simQuery = e.target.value;
+        document.getElementById("swapSimList").innerHTML = renderSimilar();
+        bindSim();
+      };
 
       document.getElementById("swapDevAck").onchange = (e) => {
         devAck = e.target.checked;
         const area = document.getElementById("swapDevArea");
         const cBtn = document.getElementById("btnSwapDevCustom");
-        if (devAck) {
-          area.classList.remove("locked-box");
-          cBtn.disabled = false;
-        } else {
-          area.classList.add("locked-box");
-          cBtn.disabled = true;
-        }
+        if (devAck) { area.classList.remove("locked-box"); cBtn.disabled = false; }
+        else { area.classList.add("locked-box"); cBtn.disabled = true; }
       };
 
       document.getElementById("swapDevSearch").oninput = (e) => {
@@ -3530,7 +3752,8 @@ h1, h2, h3, p { margin: 0; }
         if (!customName) { toast("Enter a custom exercise name", "warn"); return; }
         const reason = (document.getElementById("swapDevReason").value || "").trim() || "Custom deviation";
         const newPat = detectPattern({ name: customName, tag: "" });
-        const isActuallyDev = newPat !== plannedPat;
+        const mgNew = getMuscleGroupForPattern(newPat);
+        const isActuallyDev = !mg || !mgNew || mg.key !== mgNew.key;
         applyExerciseSwap(ex, { name: customName, pattern: newPat }, {
           isDeviation: isActuallyDev,
           acknowledged: true,
@@ -3559,7 +3782,7 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <button class="btn btn-ghost btn-icon" id="mClose">×</button>
           </div>
-          <div class="p-3.5 overflow-y-auto space-y-1.5 scrollbar-thin">
+          <div class="p-3.5 modal-scroll-body space-y-1.5 scrollbar-thin">
             ${sample.map((c) => `
               <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
