@@ -806,16 +806,176 @@ h1, h2, h3, p { margin: 0; }
         mistake: "Rushing through mobility instead of owning the angles." },
     ];
 
+    
+    // Verified direct YouTube form tutorials (searched & confirmed live)
+    const VERIFIED_VIDEOS = [
+      { keys: ["box squat"], url: "https://www.youtube.com/watch?v=Jrmd2z8ul64", channel: "Box Squat Tutorial" },
+      { keys: ["front squat"], url: "https://www.youtube.com/watch?v=v-mQm_droHg", channel: "Front Squat Form" },
+      { keys: ["bulgarian", "rfess"], url: "https://www.youtube.com/watch?v=hPlKPjohFS0", channel: "Squat University" },
+      { keys: ["romanian", "rdl"], url: "https://www.youtube.com/watch?v=xgusDooVfKU", channel: "RDL Tutorial" },
+      { keys: ["conventional", "sumo deadlift", "speed deadlift", "comp deadlift", "deficit deadlift", "paused deadlift", "deadlift"], url: "https://www.youtube.com/watch?v=wYREQkVtvEc", channel: "Alan Thrall" },
+      { keys: ["hip thrust", "glute bridge", "kas glute"], url: "https://www.youtube.com/watch?v=LM8XHLYJoYs", channel: "Bret Contreras" },
+      { keys: ["close-grip"], url: "https://www.youtube.com/watch?v=UYJsFzqdgK4", channel: "Close-Grip Bench" },
+      { keys: ["floor press"], url: "https://www.youtube.com/watch?v=gacJl2rHwtg", channel: "Floor Press Tutorial" },
+      { keys: ["speed bench", "bench press", "comp bench"], url: "https://www.youtube.com/watch?v=WPM5e8Xv69A", channel: "Bench Press Guide" },
+      { keys: ["overhead press", "ohp", "z-press", "push press"], url: "https://www.youtube.com/watch?v=QAQ64hK4Xxs", channel: "OHP Form Guide" },
+      { keys: ["ab wheel", "rollout"], url: "https://www.youtube.com/watch?v=PK4n7qJpOhM", channel: "Ab Wheel Guide" },
+      { keys: ["pallof"], url: "https://www.youtube.com/watch?v=_2xWmYNnFS8", channel: "Pallof Press Guide" },
+      { keys: ["kettlebell swing", "kb swing"], url: "https://www.youtube.com/watch?v=qXIpLQ7M_nM", channel: "KB Swing Tutorial" },
+    ];
+
+    function detectDiagramType(exName) {
+      const n = (exName || "").toLowerCase();
+      if (n.includes("box squat") || n.includes("back squat") || n.includes("front squat") || n.includes("pause squat") || n.includes("hack squat") || n.includes("goblet") || n.includes("belt squat") || n.includes("sissy") || n.includes("spanish")) return "squat";
+      if (n.includes("bulgarian") || n.includes("lunge") || n.includes("step-up") || n.includes("split squat") || n.includes("curtsy") || n.includes("skater")) return "lunge";
+      if (n.includes("hip thrust") || n.includes("glute bridge") || n.includes("kas glute")) return "thrust";
+      if (n.includes("deadlift") || n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back extension") || n.includes("block pull") || n.includes("rack pull") || n.includes("pull-through")) return "hinge";
+      if (n.includes("swing") || n.includes("clean")) return "swing";
+      if (n.includes("overhead press") || n.includes("ohp") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("thruster")) return "press_vert";
+      if (n.includes("bench") || n.includes("floor press") || n.includes("board press") || n.includes("pin press") || n.includes("push-up") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("dip")) return "press_horiz";
+      if (n.includes("pull-up") || n.includes("chin-up") || n.includes("pulldown") || n.includes("pullover")) return "pull_vert";
+      if (n.includes("row") || n.includes("face pull") || n.includes("pull-apart") || n.includes("rear delt") || n.includes("reverse pec") || n.includes("shrug")) return "row";
+      if (n.includes("ab wheel") || n.includes("rollout") || n.includes("plank") || n.includes("bodysaw") || n.includes("hollow") || n.includes("deadbug") || n.includes("stir-the-pot") || n.includes("pike")) return "plank_roll";
+      if (n.includes("leg raise") || n.includes("knee raise") || n.includes("toes-to-bar") || n.includes("crunch") || n.includes("garhammer") || n.includes("bicycle")) return "core_flex";
+      if (n.includes("carry") || n.includes("walk") || n.includes("march") || n.includes("waiter") || n.includes("sled")) return "carry";
+      if (n.includes("lateral raise") || n.includes("front raise") || n.includes("upright row")) return "raise";
+      if (n.includes("hamstring curl") || n.includes("leg curl") || n.includes("leg extension") || n.includes("calf") || n.includes("glute-ham") || n.includes("nordic")) return "leg_iso";
+      return "curl_iso";
+    }
+
+    function renderMovementSvg(kind) {
+      // Crisp Start -> Finish biomechanical diagram in pure SVG using CSS theme vars
+      const fg = "var(--foreground)";
+      const mut = "var(--muted-foreground)";
+      const pri = "var(--primary)";
+      const ok = "var(--success)";
+      const brd = "var(--border)";
+      const card = "var(--card)";
+
+      const frame = (titleL, titleR, startSvg, endSvg, arrowSvg = "") => `
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+          <svg viewBox="0 0 320 116" class="w-full" style="max-height:145px" aria-label="Movement diagram">
+            <line x1="16" y1="98" x2="144" y2="98" stroke="${brd}" stroke-width="2" />
+            <line x1="176" y1="98" x2="304" y2="98" stroke="${brd}" stroke-width="2" />
+            <text x="80" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="${mut}">${titleL}</text>
+            <text x="240" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="${ok}">${titleR}</text>
+            ${startSvg}
+            <g transform="translate(160, 56)">
+              <line x1="-12" y1="0" x2="9" y2="0" stroke="${pri}" stroke-width="2.2" />
+              <polyline points="4,-5 10,0 4,5" fill="none" stroke="${pri}" stroke-width="2.2" stroke-linejoin="round" />
+            </g>
+            ${endSvg}
+            ${arrowSvg}
+          </svg>
+        </div>`;
+
+      const head = (cx, cy, c = fg) => `<circle cx="${cx}" cy="${cy}" r="6.5" fill="none" stroke="${c}" stroke-width="2.4" />`;
+      const limb = (x1,y1,x2,y2,c=fg,w=3) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" />`;
+      const bar = (cx, cy, c = pri) => `<rect x="${cx-6}" y="${cy-2.5}" width="12" height="5" rx="2" fill="${c}" /><circle cx="${cx}" cy="${cy}" r="5.5" fill="none" stroke="${c}" stroke-width="2" />`;
+
+      switch (kind) {
+        case "squat":
+          return frame("START (TALL)", "BOTTOM (BRACE & DRIVE)",
+            head(80,30) + limb(80,37,80,62) + limb(80,62,78,80) + limb(78,80,80,98) + bar(80,41),
+            head(228,46,ok) + limb(228,53,216,74,ok) + limb(216,74,244,74,ok) + limb(244,74,246,98,ok) + bar(226,56,ok),
+            `<line x1="256" y1="74" x2="256" y2="46" stroke="${ok}" stroke-width="1.5" stroke-dasharray="3 2" /><polyline points="252,51 256,45 260,51" fill="none" stroke="${ok}" stroke-width="1.5" />`
+          );
+        case "hinge":
+          return frame("SETUP (FLAT BACK)", "LOCKOUT (HIPS THROUGH)",
+            head(100,48) + limb(94,52,66,68) + limb(66,68,78,84) + limb(78,84,78,98) + limb(91,54,87,82,mut,2.4) + bar(87,86),
+            head(240,30,ok) + limb(240,37,240,62,ok) + limb(240,62,240,98,ok) + limb(240,42,246,66,mut,2.4) + bar(246,70,ok)
+          );
+        case "lunge":
+          return frame("TALL SPLIT STANCE", "CONTROLLED DROP",
+            head(82,32) + limb(82,39,82,63) + limb(82,63,98,82) + limb(98,82,98,98) + limb(82,63,64,84,mut) + limb(64,84,56,98,mut) + bar(82,58),
+            head(240,44,ok) + limb(240,51,240,74,ok) + limb(240,74,264,74,ok) + limb(264,74,264,98,ok) + limb(240,74,222,94,mut) + limb(222,94,206,94,mut) + bar(240,66,ok)
+          );
+        case "thrust":
+          return frame("BOTTOM (HINGE)", "LOCKOUT (GLUTES SQUEEZED)",
+            `<rect x="34" y="72" width="24" height="26" rx="2" fill="${brd}" />` + head(56,64) + limb(60,68,84,88) + limb(84,88,108,72) + limb(108,72,110,98) + bar(84,86),
+            `<rect x="194" y="72" width="24" height="26" rx="2" fill="${brd}" />` + head(216,64,ok) + limb(220,68,266,68,ok) + limb(266,68,268,98,ok) + bar(244,64,ok)
+          );
+        case "press_horiz":
+          return frame("TOUCH (CONTROLLED)", "PRESS (LOCKOUT)",
+            `<rect x="38" y="78" width="66" height="8" rx="2" fill="${brd}" />` + head(48,70) + limb(54,74,94,74) + limb(94,74,108,98) + limb(66,74,66,60,mut) + bar(66,58),
+            `<rect x="198" y="78" width="66" height="8" rx="2" fill="${brd}" />` + head(208,70,ok) + limb(214,74,254,74,ok) + limb(254,74,268,98,ok) + limb(226,74,226,38,ok) + bar(226,34,ok)
+          );
+        case "press_vert":
+          return frame("RACK (ELBOWS TUCKED)", "OVERHEAD LOCKOUT",
+            head(80,32) + limb(80,39,80,66) + limb(80,66,80,98) + limb(80,44,90,48,mut) + bar(90,40),
+            head(240,34,ok) + limb(240,41,240,66,ok) + limb(240,66,240,98,ok) + limb(240,42,240,22,ok) + bar(240,20,ok)
+          );
+        case "pull_vert":
+          return frame("FULL STRETCH HANG", "CHIN OVER BAR",
+            `<line x1="56" y1="26" x2="104" y2="26" stroke="${mut}" stroke-width="3" />` + limb(72,26,72,48,mut) + limb(88,26,88,48,mut) + head(80,54) + limb(80,60,80,82) + limb(80,82,80,94),
+            `<line x1="216" y1="26" x2="264" y2="26" stroke="${mut}" stroke-width="3" />` + limb(226,26,226,46,ok) + limb(254,26,254,46,ok) + head(240,24,ok) + limb(240,32,240,64,ok) + limb(240,64,240,84,ok)
+          );
+        case "row":
+          return frame("REACH (STRETCH LATS)", "PULL & PAUSE (1s)",
+            head(100,44) + limb(94,48,66,64) + limb(66,64,74,80) + limb(74,80,74,98) + limb(88,50,88,78,mut) + bar(88,82),
+            head(260,44,ok) + limb(254,48,226,64,ok) + limb(226,64,234,80,ok) + limb(234,80,234,98,ok) + limb(248,50,238,54,ok) + bar(238,56,ok)
+          );
+        case "plank_roll":
+          return frame("START (TUCK PELVIS)", "EXTEND (FLAT BACK)",
+            head(92,58) + limb(86,62,62,78) + limb(62,78,44,96) + limb(86,64,96,90,mut) + bar(96,92),
+            head(262,74,ok) + limb(256,78,218,86,ok) + limb(218,86,196,96,ok) + limb(256,78,284,90,ok) + bar(284,92,ok)
+          );
+        case "core_flex":
+          return frame("START (CONTROLLED)", "CURL PELVIS TO RIBS",
+            limb(76,34,76,82) + head(76,28) + limb(76,60,76,94,mut),
+            limb(236,34,236,64,ok) + head(236,28,ok) + limb(236,64,262,56,ok) + limb(262,56,256,70,ok)
+          );
+        case "swing":
+          return frame("HINGE (HIKE BACK)", "HIP SNAP (FLOAT)",
+            head(100,48) + limb(94,52,66,68) + limb(66,68,76,84) + limb(76,84,76,98) + limb(90,54,74,80,mut) + `<circle cx="72" cy="84" r="5" fill="${pri}" />`,
+            head(236,30,ok) + limb(236,37,236,64,ok) + limb(236,64,236,98,ok) + limb(236,42,272,46,ok) + `<circle cx="277" cy="46" r="5.5" fill="${ok}" />`
+          );
+        case "carry":
+          return frame("BRACE TALL", "STEADY GAIT (NO LEAN)",
+            head(78,30) + limb(78,37,78,64) + limb(78,64,78,98) + limb(78,42,66,66,mut) + limb(78,42,90,66,mut) + bar(66,70) + bar(90,70),
+            head(240,30,ok) + limb(240,37,240,64,ok) + limb(240,64,228,98,ok) + limb(240,64,254,96,ok) + limb(240,42,228,66,ok) + limb(240,42,252,66,ok) + bar(228,70,ok) + bar(252,70,ok)
+          );
+        case "raise":
+          return frame("START (SOFT ELBOW)", "RAISE TO SHOULDER HT",
+            head(80,30) + limb(80,37,80,64) + limb(80,64,80,98) + limb(80,44,68,66,mut) + limb(80,44,92,66,mut) + bar(68,68) + bar(92,68),
+            head(240,30,ok) + limb(240,37,240,64,ok) + limb(240,64,240,98,ok) + limb(240,42,208,42,ok) + limb(240,42,272,42,ok) + bar(206,42,ok) + bar(274,42,ok)
+          );
+        case "leg_iso":
+          return frame("FULL STRETCH", "PEAK SQUEEZE (1–2s)",
+            `<rect x="52" y="64" width="38" height="8" rx="2" fill="${brd}" />` + head(62,38) + limb(62,45,62,64) + limb(62,64,88,64) + limb(88,64,88,92,mut),
+            `<rect x="212" y="64" width="38" height="8" rx="2" fill="${brd}" />` + head(222,38,ok) + limb(222,45,222,64,ok) + limb(222,64,248,64,ok) + limb(248,64,282,64,ok)
+          );
+        default: // curl_iso
+          return frame("FULL EXTENSION", "PEAK CONTRACTION",
+            head(80,30) + limb(80,37,80,64) + limb(80,64,80,98) + limb(80,44,86,70,mut) + bar(86,74),
+            head(240,30,ok) + limb(240,37,240,64,ok) + limb(240,64,240,98,ok) + limb(240,44,246,60,ok) + limb(246,60,256,42,ok) + bar(258,40,ok)
+          );
+      }
+    }
+
+    function getVerifiedVideo(exName) {
+      const n = (exName || "").toLowerCase();
+      for (const v of VERIFIED_VIDEOS) {
+        if (v.keys.some((k) => n.includes(k))) return v;
+      }
+      return null;
+    }
+
     function getHowTo(exName, tag = "") {
       const n = (exName || "").toLowerCase();
       for (const item of HOWTO_DB) {
         if (item.keys.some((k) => n.includes(k))) {
+          const vv = getVerifiedVideo(exName);
           return {
             title: exName || item.title,
             category: item.title,
             cues: item.cues,
             mistake: item.mistake,
-            ytUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(exName + " proper form tutorial")}`,
+            diagram: detectDiagramType(exName),
+            ytUrl: vv ? vv.url : `https://www.youtube.com/results?search_query=${encodeURIComponent(exName + " proper form tutorial")}`,
+            ytLabel: vv ? `Watch Video (${vv.channel})` : "Search Video Tutorial",
+            isDirectVideo: !!vv,
+            imgUrl: `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(exName + " proper form step by step exercise")}`,
             guideUrl: `https://www.google.com/search?q=${encodeURIComponent(exName + " exercise form guide muscles worked")}`,
           };
         }
@@ -829,7 +989,11 @@ h1, h2, h3, p { margin: 0; }
           "Keep form crisp — stop the set when bar speed breaks down or reps turn sloppy."
         ],
         mistake: "Using momentum or cutting range of motion just to add extra weight.",
+        diagram: detectDiagramType(exName),
         ytUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent((exName || "exercise") + " proper form tutorial")}`,
+        ytLabel: "Search Video Tutorial",
+        isDirectVideo: false,
+        imgUrl: `https://www.google.com/search?tbm=isch&q=${encodeURIComponent((exName || "exercise") + " proper form step by step")}`,
         guideUrl: `https://www.google.com/search?q=${encodeURIComponent((exName || "exercise") + " form guide")}`,
       };
     }
@@ -977,9 +1141,19 @@ h1, h2, h3, p { margin: 0; }
 
     function ensureProfile(prog) {
       if (!prog.equipment || !Array.isArray(prog.equipment)) prog.equipment = [...ALL_EQUIP_KEYS];
+      if (!prog.customEquipment || !Array.isArray(prog.customEquipment)) prog.customEquipment = [];
       if (!prog.jointFilters) prog.jointFilters = { kneeFriendly: false, backFriendly: false, shoulderFriendly: false };
       if (!prog.preferredLifts) prog.preferredLifts = { meSquat: "rotate", meHinge: "rotate", mePress: "rotate", corePlane: "rotate" };
     }
+
+    const CUSTOM_EQUIP_SUGGESTIONS = [
+      { name: "Reverse Hyper", category: "Machine / Rack", note: "Posterior chain recovery" },
+      { name: "Smith Machine", category: "Machine / Rack", note: "Guided squats & presses" },
+      { name: "Sandbag", category: "Free Weight", note: "Carries & loading" },
+      { name: "Medicine Ball", category: "Cardio / Conditioning", note: "Slams & core" },
+      { name: "Dip Belt", category: "Specialty / Accessory", note: "Weighted dips & pull-ups" },
+      { name: "Weight Vest", category: "Specialty / Accessory", note: "Push-ups, lunges, walks" },
+    ];
 
     function detectPattern(ex) {
       const n = (ex.name || "").toLowerCase();
@@ -1275,7 +1449,10 @@ h1, h2, h3, p { margin: 0; }
             for (const ex of b.exercises) {
               const pat = detectPattern(ex);
               const reqs = detectReqs(ex.name);
-              const missing = reqs.filter((r) => !equipSet.has(r));
+              const customOwned = (prog.customEquipment || []).filter((c) => c.enabled !== false);
+              const exLower = (ex.name || "").toLowerCase();
+              const unlockedByCustom = customOwned.some((c) => c.name && exLower.includes(c.name.toLowerCase().trim()));
+              const missing = unlockedByCustom ? [] : reqs.filter((r) => !equipSet.has(r));
               const jointHit = violatesJoint(ex.name, jf);
 
               let prefOverride = null;
@@ -2092,7 +2269,8 @@ h1, h2, h3, p { margin: 0; }
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bt.badge}">${code}</span>
                     <span class="font-medium text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
                     <span class="text-xs text-[var(--muted-foreground)]">· ${esc(ex.setsReps)}</span>
-                    <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form cues & video">How-to</button>
+                    <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form diagram, cues & tutorial">How-to</button>
+                    <a class="howto-btn" href="${getHowTo(ex.name, ex.tag).ytUrl}" target="_blank" rel="noopener noreferrer" title="Open video demonstration" onclick="event.stopPropagation()">▶ Video</a>
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-xs text-[var(--muted-foreground)]">
                     <span>Rest: ${esc(ex.rest || "—")}</span>
@@ -2727,6 +2905,46 @@ h1, h2, h3, p { margin: 0; }
           </div>
         </section>
 
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h3 class="font-semibold text-base">Add Custom Equipment</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Own a Reverse Hyper, Smith Machine, Sandbag, Dip Belt, or specialty attachment? Add it here so your gym setup is tracked and respected by Auto-Tailor.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="customEquipName" class="field" placeholder="Equipment name (e.g., Sandbag)" />
+            <select id="customEquipCat" class="field">
+              <option value="Free Weight">Free Weight</option>
+              <option value="Machine / Rack">Machine / Rack</option>
+              <option value="Cable / Band">Cable / Band</option>
+              <option value="Cardio / Conditioning">Cardio / Conditioning</option>
+              <option value="Specialty / Accessory">Specialty / Accessory</option>
+              <option value="Bodyweight">Bodyweight</option>
+            </select>
+            <input id="customEquipNote" class="field" placeholder="Note (e.g., 100 lb, corner rack)" />
+            <button id="btnAddCustomEquip" class="btn btn-primary">+ Add Equipment</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-[var(--muted-foreground)] mr-1">Quick add:</span>
+            ${CUSTOM_EQUIP_SUGGESTIONS.map((s) => `<button class="btn btn-secondary text-xs" data-quick-equip="${esc(s.name)}" data-quick-cat="${esc(s.category)}" data-quick-note="${esc(s.note)}">+ ${esc(s.name)}</button>`).join("")}
+          </div>
+          ${prog.customEquipment.length ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-[var(--border)]">
+              ${prog.customEquipment.map((item, idx) => `
+                <div class="equip-card ${item.enabled !== false ? "selected" : ""} justify-between">
+                  <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+                    <input type="checkbox" class="w-4 h-4 accent-[var(--primary)] shrink-0" data-custom-equip-toggle="${idx}" ${item.enabled !== false ? "checked" : ""} />
+                    <div class="min-w-0">
+                      <div class="font-semibold line-clamp-1">${esc(item.name)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] line-clamp-1">${esc(item.category)}${item.note ? " · " + esc(item.note) : ""}</div>
+                    </div>
+                  </label>
+                  <button class="btn btn-ghost btn-icon shrink-0" style="color:var(--error)" data-custom-equip-del="${idx}" title="Remove equipment">×</button>
+                </div>`).join("")}
+            </div>
+          ` : `<p class="text-xs text-[var(--muted-foreground)] pt-1">No custom equipment added yet.</p>`}
+        </section>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
             <div>
@@ -2803,15 +3021,19 @@ h1, h2, h3, p { margin: 0; }
     function showHowToModalByName(exName, exTag = "", extraLine = "") {
       const h = getHowTo(exName, exTag);
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-md w-full p-4 space-y-3 shadow-xl">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-4 space-y-3 shadow-xl scrollbar-thin">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(h.category)}</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(h.category)}</span>
+                ${h.isDirectVideo ? `<span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-success">Direct Video Link</span>` : ""}
+              </div>
               <h3 class="font-semibold text-base mt-1">${esc(h.title)}</h3>
               ${extraLine ? `<p class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(extraLine)}</p>` : ""}
             </div>
             <button class="btn btn-ghost btn-icon" id="mClose">×</button>
           </div>
+          ${renderMovementSvg(h.diagram)}
           <div class="space-y-1.5">
             <div class="text-xs font-semibold text-[var(--muted-foreground)]">Quick Form Cues (Works Offline)</div>
             <ul class="list-disc pl-4 space-y-1 text-xs">
@@ -2824,9 +3046,13 @@ h1, h2, h3, p { margin: 0; }
           <div class="flex flex-wrap gap-2 pt-1">
             <a class="btn btn-primary" href="${h.ytUrl}" target="_blank" rel="noopener noreferrer">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              Watch Video How-To
+              ${esc(h.ytLabel)}
             </a>
-            <a class="btn btn-secondary" href="${h.guideUrl}" target="_blank" rel="noopener noreferrer">Written Form Guide</a>
+            <a class="btn btn-secondary" href="${h.imgUrl}" target="_blank" rel="noopener noreferrer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              Step-by-Step Photos
+            </a>
+            <a class="btn btn-ghost" href="${h.guideUrl}" target="_blank" rel="noopener noreferrer">Form Guide</a>
           </div>
         </div>`);
       document.getElementById("mClose").onclick = closeModal;
@@ -2998,6 +3224,52 @@ h1, h2, h3, p { margin: 0; }
           saveState(); render();
         };
       });
+
+      // Custom Equipment add / toggle / remove
+      const addCE = document.getElementById("btnAddCustomEquip");
+      if (addCE) addCE.onclick = () => {
+        const nameEl = document.getElementById("customEquipName");
+        const name = (nameEl.value || "").trim();
+        if (!name) { toast("Enter an equipment name first", "warn"); nameEl.focus(); return; }
+        const cat = document.getElementById("customEquipCat").value;
+        const note = (document.getElementById("customEquipNote").value || "").trim();
+        const p = activeProgram();
+        ensureProfile(p);
+        p.customEquipment.push({ id: uid("eq"), name, category: cat, note, enabled: true });
+        saveState(); render();
+        toast(`Added "${name}" to your equipment`);
+      };
+      document.querySelectorAll("[data-quick-equip]").forEach((btn) => {
+        btn.onclick = () => {
+          const p = activeProgram();
+          ensureProfile(p);
+          const nm = btn.dataset.quickEquip;
+          if (p.customEquipment.some((c) => c.name.toLowerCase() === nm.toLowerCase())) {
+            toast(`"${nm}" is already in your list`, "warn"); return;
+          }
+          p.customEquipment.push({ id: uid("eq"), name: nm, category: btn.dataset.quickCat, note: btn.dataset.quickNote, enabled: true });
+          saveState(); render();
+          toast(`Added "${nm}"`);
+        };
+      });
+      document.querySelectorAll("[data-custom-equip-toggle]").forEach((chk) => {
+        chk.onchange = () => {
+          const p = activeProgram();
+          p.customEquipment[Number(chk.dataset.customEquipToggle)].enabled = chk.checked;
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-custom-equip-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const p = activeProgram();
+          const idx = Number(btn.dataset.customEquipDel);
+          const nm = p.customEquipment[idx]?.name || "item";
+          p.customEquipment.splice(idx, 1);
+          saveState(); render();
+          toast(`Removed "${nm}"`);
+        };
+      });
+
       const tWkBtn = document.getElementById("btnTailorWeek");
       if (tWkBtn) tWkBtn.onclick = () => showTailorPreviewModal("week");
       const tAllBtn = document.getElementById("btnTailorAll");
