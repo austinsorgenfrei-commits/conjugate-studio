@@ -152,6 +152,7 @@ h1, h2, h3, p { margin: 0; }
 .max-w-6xl { max-width: 72rem; }
 .max-w-\[200px\] { max-width: 200px; }
 .max-w-\[205px\] { max-width: 205px; }
+.max-h-\[200px\] { max-height: 200px; }
 .max-h-\[80vh\] { max-height: 80vh; }
 .w-full { width: 100%; }
 .w-1\.5 { width: 0.375rem; }
@@ -354,6 +355,42 @@ h1, h2, h3, p { margin: 0; }
 .pl-4 { padding-left: 1rem; }
 .list-disc { list-style-type: disc; }
 .max-w-xl { max-width: 36rem; }
+
+.swap-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  padding: 0.18rem 0.48rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.swap-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.dev-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.18rem 0.5rem;
+}
+.locked-box {
+  opacity: 0.5;
+  pointer-events: none;
+}
 </style>
   <style>
     * { box-sizing: border-box; }
@@ -1507,18 +1544,221 @@ h1, h2, h3, p { margin: 0; }
       });
     }
 
+
+    // =========================================================================
+    // GUARDED EXERCISE SWAP ENGINE (SIMILAR ONLY UNLESS DEVIATION ACKNOWLEDGED)
+    // =========================================================================
+    const PATTERN_LABELS = {
+      me_squat:   "ME Squat Variation",
+      me_hinge:   "ME Hinge / Deadlift",
+      me_press:   "ME Horizontal Press",
+      de_squat:   "DE Speed Squat",
+      de_pull:    "DE Speed Pull",
+      de_bench:   "DE Speed Bench",
+      ohp:        "Overhead / Vertical Press",
+      quad_acc:   "Quad Accessory",
+      hinge_acc:  "Posterior Hinge Accessory",
+      ham_iso:    "Hamstring Isolation",
+      glute_acc:  "Glute Accessory",
+      unilat:     "Unilateral Lower",
+      calf:       "Calves",
+      pull_vert:  "Vertical Pull / Lats",
+      row_horiz:  "Horizontal Row / Back",
+      chest_acc:  "Chest Accessory",
+      lat_delt:   "Side Delts",
+      rear_delt:  "Rear Delts / Upper Back",
+      tricep:     "Triceps",
+      bicep:      "Biceps / Forearms",
+      core_ext:   "Core: Anti-Extension",
+      core_rot:   "Core: Anti-Rotation",
+      core_flex:  "Core: Flexion / Hanging",
+      core_carry: "Core: Loaded Carry",
+      cond:       "Conditioning Finisher",
+      general:    "General Movement",
+    };
+
+    const PATTERN_TO_BANK_KEYWORDS = {
+      me_squat:   ["squat"],
+      me_hinge:   ["hinge"],
+      me_press:   ["press focus"],
+      de_squat:   ["squat"],
+      de_pull:    ["hinge"],
+      de_bench:   ["press focus"],
+      ohp:        ["shoulders"],
+      quad_acc:   ["quads"],
+      hinge_acc:  ["posterior"],
+      ham_iso:    ["posterior"],
+      glute_acc:  ["posterior"],
+      unilat:     ["unilateral"],
+      calf:       ["calves"],
+      pull_vert:  ["width"],
+      row_horiz:  ["thickness"],
+      chest_acc:  ["chest"],
+      lat_delt:   ["shoulders"],
+      rear_delt:  ["thickness", "shoulders"],
+      tricep:     ["triceps"],
+      bicep:      ["biceps"],
+      core_ext:   ["anti-extension"],
+      core_rot:   ["anti-rotation"],
+      core_flex:  ["flexion"],
+      core_carry: ["carries"],
+      cond:       ["conditioning"],
+    };
+
+    function getPlannedPattern(ex) {
+      return ex.origPattern || detectPattern(ex);
+    }
+
+    function getEquipmentStatus(name, prog) {
+      ensureProfile(prog);
+      const eqSet = new Set(prog.equipment);
+      const customOwned = (prog.customEquipment || []).filter((c) => c.enabled !== false);
+      const nLower = (name || "").toLowerCase();
+      if (customOwned.some((c) => c.name && nLower.includes(c.name.toLowerCase().trim()))) {
+        return { ok: true, missing: [] };
+      }
+      const reqs = detectReqs(name);
+      const missing = reqs.filter((r) => !eqSet.has(r));
+      return { ok: missing.length === 0, missing };
+    }
+
+    function getSimilarCandidates(pattern, prog, currentName = "") {
+      const seen = new Set();
+      const out = [];
+      const curLower = (currentName || "").toLowerCase().trim();
+      const add = (cand) => {
+        const key = (cand.name || "").toLowerCase().trim();
+        if (!key || seen.has(key) || key === curLower) return;
+        seen.add(key);
+        const eqStatus = getEquipmentStatus(cand.name, prog);
+        out.push({ ...cand, pattern, eqOk: eqStatus.ok, missing: eqStatus.missing });
+      };
+
+      // 1) Curated options from TAILOR_OPTIONS for this exact pattern
+      (TAILOR_OPTIONS[pattern] || []).forEach((c) => add(c));
+
+      // 2) Matching options from Exercise Bank
+      const kws = PATTERN_TO_BANK_KEYWORDS[pattern] || [];
+      if (kws.length) {
+        getExerciseBank().forEach((b) => {
+          const catL = b.cat.toLowerCase();
+          if (kws.some((kw) => catL.includes(kw))) {
+            b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => {
+              const nm = raw.trim();
+              if (!nm) return;
+              // Ensure the bank item actually matches the same pattern if pattern is specific
+              const det = detectPattern({ name: nm, tag: "" });
+              if (pattern === "general" || det === pattern || (["me_squat","de_squat"].includes(pattern) && ["me_squat","quad_acc"].includes(det)) || (["me_hinge","de_pull"].includes(pattern) && ["me_hinge","hinge_acc"].includes(det)) || (["me_press","de_bench"].includes(pattern) && ["me_press","chest_acc"].includes(det))) {
+                add({ name: nm, reqs: detectReqs(nm) });
+              }
+            }));
+          }
+        });
+      }
+
+      // 3) For general pattern fallback, include current equipment-friendly alternatives from bank
+      if (!out.length) {
+        getExerciseBank().slice(0, 6).forEach((b) => {
+          b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => add({ name: raw.trim(), reqs: detectReqs(raw.trim()) })));
+        });
+      }
+
+      // Sort available-equipment matches first
+      out.sort((a, b) => Number(b.eqOk) - Number(a.eqOk));
+      return out;
+    }
+
+    function getAllOtherCandidates(excludePattern, prog) {
+      const seen = new Set();
+      const out = [];
+      Object.entries(TAILOR_OPTIONS).forEach(([pat, list]) => {
+        if (pat === excludePattern) return;
+        list.forEach((c) => {
+          const k = c.name.toLowerCase();
+          if (seen.has(k)) return;
+          seen.add(k);
+          const eqStatus = getEquipmentStatus(c.name, prog);
+          out.push({ ...c, pattern: pat, patternLabel: PATTERN_LABELS[pat] || pat, eqOk: eqStatus.ok, missing: eqStatus.missing });
+        });
+      });
+      getExerciseBank().forEach((b) => {
+        b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => {
+          const nm = raw.trim();
+          const k = nm.toLowerCase();
+          if (!nm || seen.has(k)) return;
+          const pat = detectPattern({ name: nm, tag: "" });
+          if (pat === excludePattern) return;
+          seen.add(k);
+          const eqStatus = getEquipmentStatus(nm, prog);
+          out.push({ name: nm, reqs: detectReqs(nm), pattern: pat, patternLabel: PATTERN_LABELS[pat] || b.cat, eqOk: eqStatus.ok, missing: eqStatus.missing });
+        }));
+      });
+      return out;
+    }
+
+    function applyExerciseSwap(ex, cand, opts = {}) {
+      const { isDeviation = false, acknowledged = false, reason = "", plannedPattern = null } = opts;
+      if (isDeviation && !acknowledged) {
+        throw new Error("Deviation must be explicitly acknowledged before swapping to a dissimilar exercise.");
+      }
+      const planPat = plannedPattern || getPlannedPattern(ex);
+      if (!ex.origName) {
+        ex.origName = ex.name;
+        ex.origRatio = ex.varRatio;
+        ex.origBase = ex.baseLift;
+        ex.origType = ex.speedType;
+        ex.origBC = ex.allowBC;
+        ex.origTempo = ex.tempo;
+        ex.origTag = ex.tag;
+        ex.origPattern = planPat;
+      }
+      ex.name = cand.name;
+      if (ex.useCalc && cand.ratio !== undefined) {
+        ex.varRatio = cand.ratio;
+        if (cand.base) ex.baseLift = cand.base;
+        if (cand.stype) ex.speedType = cand.stype;
+        if (cand.bc !== undefined) ex.allowBC = !!cand.bc;
+      } else if (ex.useCalc && isDeviation && cand.base === undefined) {
+        // Off-pattern compound/accessory swap: leave ratio sensible or turn off 1RM calc if clearly non-compound
+        const newPat = cand.pattern || detectPattern({ name: cand.name, tag: "" });
+        if (!["me_squat","me_hinge","me_press","de_squat","de_pull","de_bench","ohp","row_horiz"].includes(newPat)) {
+          ex.useCalc = false;
+          ex.origUseCalc = true;
+        }
+      }
+      if (cand.tempo) ex.tempo = cand.tempo;
+
+      if (isDeviation) {
+        ex.deviated = true;
+        ex.deviationFromPattern = PATTERN_LABELS[planPat] || planPat;
+        ex.deviationReason = (reason || "Manual deviation acknowledged").trim();
+      } else {
+        ex.deviated = false;
+        delete ex.deviationFromPattern;
+        delete ex.deviationReason;
+      }
+    }
+
+    function restoreSingleExercise(ex) {
+      if (!ex || !ex.origName) return false;
+      ex.name = ex.origName;
+      ex.varRatio = ex.origRatio;
+      ex.baseLift = ex.origBase;
+      ex.speedType = ex.origType;
+      ex.allowBC = ex.origBC;
+      if (ex.origTempo !== undefined) ex.tempo = ex.origTempo;
+      if (ex.origTag !== undefined) ex.tag = ex.origTag;
+      if (ex.origUseCalc) ex.useCalc = true;
+      delete ex.origName; delete ex.origRatio; delete ex.origBase; delete ex.origType; delete ex.origBC;
+      delete ex.origTempo; delete ex.origTag; delete ex.origPattern; delete ex.origUseCalc;
+      delete ex.deviated; delete ex.deviationFromPattern; delete ex.deviationReason;
+      return true;
+    }
+
     function revertTailoredProgram(prog) {
       let count = 0;
       prog.weeks.forEach((w) => w.workouts.forEach((d) => d.blocks.forEach((b) => b.exercises.forEach((ex) => {
-        if (ex.origName) {
-          ex.name = ex.origName;
-          ex.varRatio = ex.origRatio;
-          ex.baseLift = ex.origBase;
-          ex.speedType = ex.origType;
-          ex.allowBC = ex.origBC;
-          delete ex.origName; delete ex.origRatio; delete ex.origBase; delete ex.origType; delete ex.origBC;
-          count++;
-        }
+        if (restoreSingleExercise(ex)) count++;
       }))));
       return count;
     }
@@ -2079,6 +2319,7 @@ h1, h2, h3, p { margin: 0; }
                 <input class="field flex-1 min-w-[160px] font-medium" data-ex-path="${bIdx}:${eIdx}" data-ex-field="name" value="${esc(ex.name)}" placeholder="Exercise name" />
                 <input class="field w-28 shrink-0" data-ex-path="${bIdx}:${eIdx}" data-ex-field="tag" value="${esc(ex.tag)}" placeholder="Focus tag" />
                 <div class="flex items-center gap-1 shrink-0 ml-auto">
+                  <button class="swap-btn" data-swap-ex="${bIdx}:${eIdx}" title="Swap for a similar exercise">⇄ Swap</button>
                   <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form cues & video tutorial">How-to</button>
                   <button class="btn btn-ghost btn-icon" data-move-ex="${bIdx}:${eIdx}:-1" title="Move up" ${eIdx===0?"disabled style='opacity:0.35'":""}>↑</button>
                   <button class="btn btn-ghost btn-icon" data-move-ex="${bIdx}:${eIdx}:1" title="Move down" ${eIdx===block.exercises.length-1?"disabled style='opacity:0.35'":""}>↓</button>
@@ -2133,7 +2374,17 @@ h1, h2, h3, p { margin: 0; }
                   ${ex.useCalc ? "1RM Calc: ON" : "+ 1RM Calc"}
                 </button>
               </div>
-              ${ex.origName ? `<div class="swapped-note">Auto-tailored from "${esc(ex.origName)}"</div>` : ""}
+              ${ex.deviated ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="dev-badge">⚠ Deviation from ${esc(ex.deviationFromPattern || "planned pattern")}: was "${esc(ex.origName)}"${ex.deviationReason ? ` (${esc(ex.deviationReason)})` : ""}</span>
+                  <button class="text-xs underline text-[var(--primary)] cursor-pointer" data-restore-ex="${bIdx}:${eIdx}">Restore</button>
+                </div>
+              ` : ex.origName ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="swapped-note">Swapped from "${esc(ex.origName)}"</span>
+                  <button class="text-xs underline text-[var(--primary)] cursor-pointer" data-restore-ex="${bIdx}:${eIdx}">Restore</button>
+                </div>
+              ` : ""}
             </div>`;
         }).join("");
 
@@ -2269,6 +2520,7 @@ h1, h2, h3, p { margin: 0; }
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bt.badge}">${code}</span>
                     <span class="font-medium text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
                     <span class="text-xs text-[var(--muted-foreground)]">· ${esc(ex.setsReps)}</span>
+                    <button class="swap-btn" data-swap-ex="${bIdx}:${eIdx}" title="Swap for a similar exercise">⇄ Swap</button>
                     <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form diagram, cues & tutorial">How-to</button>
                     <a class="howto-btn" href="${getHowTo(ex.name, ex.tag).ytUrl}" target="_blank" rel="noopener noreferrer" title="Open video demonstration" onclick="event.stopPropagation()">▶ Video</a>
                   </div>
@@ -2282,6 +2534,7 @@ h1, h2, h3, p { margin: 0; }
                       <span>${esc(ex.tempo || "")}</span>
                       ${ex.notes ? `<span>· ${esc(ex.notes)}</span>` : ""}
                     `}
+                    ${ex.deviated ? `<span class="dev-badge">⚠ Deviation (${esc(ex.deviationReason || "acknowledged")})</span>` : ""}
                   </div>
                 </div>
               </div>
@@ -3104,6 +3357,191 @@ h1, h2, h3, p { margin: 0; }
       document.getElementById("mDone").onclick = closeModal;
     }
 
+
+    function showSwapModal(bIdx, eIdx) {
+      const prog = activeProgram();
+      const day = activeWorkout();
+      const ex = day && day.blocks[bIdx] && day.blocks[bIdx].exercises[eIdx];
+      if (!ex) return;
+
+      const plannedPat = getPlannedPattern(ex);
+      const patLabel = PATTERN_LABELS[plannedPat] || "General Movement";
+      const similarAll = getSimilarCandidates(plannedPat, prog, ex.name);
+      const otherAll = getAllOtherCandidates(plannedPat, prog);
+
+      let onlyAvail = false;
+      let devAck = false;
+      let devQuery = "";
+
+      const renderSimilar = () => {
+        const list = onlyAvail ? similarAll.filter((c) => c.eqOk) : similarAll;
+        if (!list.length) {
+          return `<p class="text-xs text-[var(--muted-foreground)] py-2">No ${onlyAvail ? "available-equipment " : ""}similar exercises found. Toggle off the filter or acknowledge a deviation below.</p>`;
+        }
+        return list.map((c, idx) => `
+          <button class="w-full text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] hover:bg-[var(--secondary)] transition-colors flex items-center justify-between gap-2 cursor-pointer" data-swap-sim="${idx}">
+            <div class="min-w-0">
+              <div class="font-medium text-xs">${esc(c.name)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${c.ratio ? `${Math.round(c.ratio * 100)}% of ${BASE_LIFTS[c.base]?.label || "base"} 1RM · ` : ""}Same pattern (${esc(patLabel)})</div>
+            </div>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-xs font-medium ${c.eqOk ? "soft-badge-success" : "soft-badge-warning"}">${c.eqOk ? "In Gym" : `Needs ${esc(c.missing[0] || "gear")}`}</span>
+          </button>`).join("");
+      };
+
+      const renderOther = () => {
+        const q = devQuery.toLowerCase().trim();
+        const list = otherAll
+          .filter((c) => !q || (c.name + " " + c.patternLabel).toLowerCase().includes(q))
+          .slice(0, 24);
+        if (!list.length) return `<p class="text-xs text-[var(--muted-foreground)] py-1">No matching exercises.</p>`;
+        return list.map((c) => `
+          <button class="w-full text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--warning)] transition-colors flex items-center justify-between gap-2 cursor-pointer" data-swap-dev-pick="${esc(c.name)}" data-swap-dev-pat="${esc(c.pattern)}">
+            <div class="min-w-0">
+              <div class="font-medium text-xs">${esc(c.name)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${esc(c.patternLabel)}</div>
+            </div>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-xs font-medium soft-badge-warning">Deviation</span>
+          </button>`).join("");
+      };
+
+      openModal(`
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[86vh] flex flex-col shadow-xl overflow-hidden">
+          <div class="p-3.5 border-b border-[var(--border)] flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(patLabel)}</span>
+                ${ex.deviated ? `<span class="dev-badge">Deviated</span>` : ""}
+              </div>
+              <h3 class="font-semibold text-base">Swap "${esc(ex.name)}"</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Only similar movements are unlocked by default to keep your workout balanced.</p>
+            </div>
+            <button class="btn btn-ghost btn-icon shrink-0" id="mClose">×</button>
+          </div>
+
+          <div class="p-3.5 overflow-y-auto space-y-4 scrollbar-thin">
+            ${ex.origName ? `
+              <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span>Currently swapped from <strong>${esc(ex.origName)}</strong>${ex.deviationReason ? ` (${esc(ex.deviationReason)})` : ""}.</span>
+                <button class="btn btn-secondary text-xs" id="btnSwapRestore">Restore Original</button>
+              </div>` : ""}
+
+            <!-- Section 1: Similar Exercises -->
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold">Similar Exercises (${esc(patLabel)})</span>
+                <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
+                  <input type="checkbox" class="accent-[var(--primary)]" id="swapOnlyAvail" />
+                  Only my equipment
+                </label>
+              </div>
+              <div id="swapSimList" class="space-y-1.5">${renderSimilar()}</div>
+            </div>
+
+            <!-- Section 2: Guarded Deviation Area -->
+            <div class="p-3 rounded-xl border border-[var(--border)] space-y-2.5" style="background:color-mix(in srgb, var(--warning) 6%, var(--card))">
+              <div>
+                <div class="text-xs font-semibold" style="color:var(--warning)">Different Pattern / Custom Swap (Deviation)</div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Choosing an exercise outside <strong>${esc(patLabel)}</strong> changes the planned muscle target and Conjugate balance.</p>
+              </div>
+              <label class="flex items-start gap-2 text-xs font-medium cursor-pointer select-none">
+                <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[var(--warning)] shrink-0" id="swapDevAck" />
+                <span>I acknowledge this deviates from the planned <strong>${esc(patLabel)}</strong> movement pattern.</span>
+              </label>
+
+              <div id="swapDevArea" class="space-y-2 locked-box">
+                <input id="swapDevReason" class="field w-full" placeholder="Reason (optional, e.g., knee tweak, machine taken)" />
+                <div class="flex gap-2">
+                  <input id="swapDevCustom" class="field flex-1" placeholder="Enter custom exercise name..." />
+                  <button id="btnSwapDevCustom" class="btn btn-danger" disabled>Apply Deviation</button>
+                </div>
+                <input id="swapDevSearch" class="field w-full" placeholder="Or search other movement patterns..." />
+                <div id="swapOtherList" class="space-y-1.5 max-h-[200px] overflow-y-auto scrollbar-thin">${renderOther()}</div>
+              </div>
+            </div>
+          </div>
+        </div>`);
+
+      const bindSim = () => {
+        const list = onlyAvail ? similarAll.filter((c) => c.eqOk) : similarAll;
+        document.querySelectorAll("[data-swap-sim]").forEach((btn) => {
+          btn.onclick = () => {
+            const cand = list[Number(btn.dataset.swapSim)];
+            if (!cand) return;
+            applyExerciseSwap(ex, cand, { isDeviation: false, plannedPattern: plannedPat });
+            saveState(); closeModal(); render();
+            toast(`Swapped to ${cand.name} (same pattern)`);
+          };
+        });
+      };
+
+      const bindOther = () => {
+        document.querySelectorAll("[data-swap-dev-pick]").forEach((btn) => {
+          btn.onclick = () => {
+            if (!devAck) { toast("Acknowledge the deviation first", "warn"); return; }
+            const nm = btn.dataset.swapDevPick;
+            const cand = otherAll.find((c) => c.name === nm) || { name: nm, pattern: btn.dataset.swapDevPat };
+            const reason = (document.getElementById("swapDevReason").value || "").trim() || "Different pattern";
+            applyExerciseSwap(ex, cand, { isDeviation: true, acknowledged: true, reason, plannedPattern: plannedPat });
+            saveState(); closeModal(); render();
+            toast(`Swapped to ${nm} (deviation logged)`, "warn");
+          };
+        });
+      };
+
+      bindSim();
+      bindOther();
+      document.getElementById("mClose").onclick = closeModal;
+
+      const restBtn = document.getElementById("btnSwapRestore");
+      if (restBtn) restBtn.onclick = () => {
+        restoreSingleExercise(ex);
+        saveState(); closeModal(); render();
+        toast(`Restored "${ex.name}"`);
+      };
+
+      document.getElementById("swapOnlyAvail").onchange = (e) => {
+        onlyAvail = e.target.checked;
+        document.getElementById("swapSimList").innerHTML = renderSimilar();
+        bindSim();
+      };
+
+      document.getElementById("swapDevAck").onchange = (e) => {
+        devAck = e.target.checked;
+        const area = document.getElementById("swapDevArea");
+        const cBtn = document.getElementById("btnSwapDevCustom");
+        if (devAck) {
+          area.classList.remove("locked-box");
+          cBtn.disabled = false;
+        } else {
+          area.classList.add("locked-box");
+          cBtn.disabled = true;
+        }
+      };
+
+      document.getElementById("swapDevSearch").oninput = (e) => {
+        devQuery = e.target.value;
+        document.getElementById("swapOtherList").innerHTML = renderOther();
+        bindOther();
+      };
+
+      document.getElementById("btnSwapDevCustom").onclick = () => {
+        if (!devAck) { toast("Acknowledge the deviation first", "warn"); return; }
+        const customName = (document.getElementById("swapDevCustom").value || "").trim();
+        if (!customName) { toast("Enter a custom exercise name", "warn"); return; }
+        const reason = (document.getElementById("swapDevReason").value || "").trim() || "Custom deviation";
+        const newPat = detectPattern({ name: customName, tag: "" });
+        const isActuallyDev = newPat !== plannedPat;
+        applyExerciseSwap(ex, { name: customName, pattern: newPat }, {
+          isDeviation: isActuallyDev,
+          acknowledged: true,
+          reason: isActuallyDev ? reason : "",
+          plannedPattern: plannedPat,
+        });
+        saveState(); closeModal(); render();
+        toast(isActuallyDev ? `Swapped to ${customName} (deviation logged)` : `Swapped to ${customName}`, isActuallyDev ? "warn" : "ok");
+      };
+    }
+
     function showTailorPreviewModal(scope) {
       const prog = activeProgram();
       const changes = computeTailorPlan(prog, scope);
@@ -3161,6 +3599,27 @@ h1, h2, h3, p { margin: 0; }
     }
 
     function bindEvents() {
+
+
+      // Guarded Exercise Swap & Restore bindings
+      document.querySelectorAll("[data-swap-ex]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const [bi, ei] = btn.dataset.swapEx.split(":").map(Number);
+          showSwapModal(bi, ei);
+        };
+      });
+      document.querySelectorAll("[data-restore-ex]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const [bi, ei] = btn.dataset.restoreEx.split(":").map(Number);
+          const ex = activeWorkout().blocks[bi].exercises[ei];
+          if (restoreSingleExercise(ex)) {
+            saveState(); render();
+            toast(`Restored "${ex.name}"`);
+          }
+        };
+      });
 
       // How-To Guides & Warm-Up bindings
       document.querySelectorAll("[data-howto-ex]").forEach((btn) => {
