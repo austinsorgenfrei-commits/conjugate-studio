@@ -533,31 +533,63 @@ h1, h2, h3, p { margin: 0; }
     }
     .modal-backdrop {
       position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 60;
-      padding: 0.75rem;
+      padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
       backdrop-filter: blur(2px);
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
+    }
+    .modal-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 36rem;
+      height: 84vh;
+      height: 84dvh;
+      max-height: 760px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22), 0 8px 10px -6px rgba(0,0,0,0.14);
+      overflow: hidden;
+      position: relative;
+    }
+    .modal-header-fixed {
+      flex: 0 0 auto;
+      padding: 0.875rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
     }
     .modal-scroll-body {
-      flex: 1 1 auto;
+      flex: 1 1 0%;
       min-height: 0;
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       touch-action: pan-y;
+    }
+    .modal-footer-fixed {
+      flex: 0 0 auto;
+      padding: 0.75rem 0.875rem;
+      border-top: 1px solid var(--border);
+      background: var(--card);
     }
     .overflow-y-auto {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       touch-action: pan-y;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+      border-radius: 9999px;
     }
     .toast-wrap {
       position: fixed;
@@ -668,6 +700,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-csv" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Export CSV (Sheets)</button>
     <button data-action="export-json" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Export JSON Backup</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v6</div>
     <button data-action="del-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] text-[var(--error)] flex items-center gap-2">Delete Program</button>
   </div>
 
@@ -2316,17 +2349,24 @@ h1, h2, h3, p { margin: 0; }
       setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 2400);
     }
 
+    let _savedScrollY = 0;
     function openModal(html) {
       const host = document.getElementById("modalHost");
+      if (!document.getElementById("activeModalBackdrop")) {
+        _savedScrollY = window.scrollY || 0;
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+      }
       host.innerHTML = `<div class="modal-backdrop" id="activeModalBackdrop">${html}</div>`;
-      document.body.style.overflow = "hidden";
       host.querySelector("#activeModalBackdrop").addEventListener("click", (ev) => {
         if (ev.target.id === "activeModalBackdrop") closeModal();
       });
     }
     function closeModal() {
       document.getElementById("modalHost").innerHTML = "";
+      document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
+      if (_savedScrollY) { window.scrollTo(0, _savedScrollY); _savedScrollY = 0; }
     }
 
     // Rest Timer (Train tab)
@@ -3210,8 +3250,8 @@ h1, h2, h3, p { margin: 0; }
       };
 
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-xl overflow-hidden">
-          <div class="p-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div class="modal-shell" style="max-width:34rem">
+          <div class="modal-header-fixed flex items-center justify-between gap-2">
             <div>
               <h3 class="font-semibold text-sm">Add to ${esc(block.label)}</h3>
               <p class="text-xs text-[var(--muted-foreground)]">${esc(day.name)}</p>
@@ -3486,7 +3526,8 @@ h1, h2, h3, p { margin: 0; }
     function showHowToModalByName(exName, exTag = "", extraLine = "") {
       const h = getHowTo(exName, exTag);
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-4 space-y-3 shadow-xl scrollbar-thin">
+        <div class="modal-shell" style="max-width:34rem;height:auto;max-height:85dvh">
+          <div class="p-4 modal-scroll-body space-y-3 scrollbar-thin">
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -3519,6 +3560,7 @@ h1, h2, h3, p { margin: 0; }
             </a>
             <a class="btn btn-ghost" href="${h.guideUrl}" target="_blank" rel="noopener noreferrer">Form Guide</a>
           </div>
+          </div>
         </div>`);
       document.getElementById("mClose").onclick = closeModal;
     }
@@ -3526,7 +3568,8 @@ h1, h2, h3, p { margin: 0; }
     function showWorkoutGuideModal(day, prog) {
       const g = getWorkoutGuide(day, prog);
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-4 space-y-3 shadow-xl scrollbar-thin">
+        <div class="modal-shell" style="max-width:34rem;height:auto;max-height:85dvh">
+          <div class="p-4 modal-scroll-body space-y-3 scrollbar-thin">
           <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="font-semibold text-base">${esc(g.title)}</h3>
@@ -3563,6 +3606,7 @@ h1, h2, h3, p { margin: 0; }
             </div>` : ""}
           <div class="flex justify-end pt-1">
             <button class="btn btn-primary" id="mDone">Got It</button>
+          </div>
           </div>
         </div>`);
       document.getElementById("mClose").onclick = closeModal;
@@ -3626,8 +3670,8 @@ h1, h2, h3, p { margin: 0; }
       };
 
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[86vh] flex flex-col shadow-xl overflow-hidden">
-          <div class="p-3.5 border-b border-[var(--border)] flex items-start justify-between gap-2 shrink-0">
+        <div class="modal-shell">
+          <div class="modal-header-fixed flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 mb-1">
                 <span class="text-xs font-medium px-2 py-0.5 rounded soft-badge-primary">${esc(mgLabel)}</span>
@@ -3774,8 +3818,8 @@ h1, h2, h3, p { margin: 0; }
       }
       const sample = changes.slice(0, 18);
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-xl overflow-hidden">
-          <div class="p-3.5 border-b border-[var(--border)] flex items-center justify-between">
+        <div class="modal-shell">
+          <div class="modal-header-fixed flex items-center justify-between">
             <div>
               <h3 class="font-semibold text-base">Preview ${changes.length} Tailored Swap${changes.length===1?"":"s"}</h3>
               <p class="text-xs text-[var(--muted-foreground)]">Scope: ${scope==="week"?`Week ${activeWeek().week} only`:"Entire program"} · Originals are saved so you can revert anytime.</p>
@@ -4430,8 +4474,16 @@ h1, h2, h3, p { margin: 0; }
   </script>
   <script>
     if ('serviceWorker' in navigator) {
+      let _reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (_reloading) return;
+        _reloading = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }
   </script>
