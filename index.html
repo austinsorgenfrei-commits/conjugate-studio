@@ -78,6 +78,7 @@ header.sticky {
   padding-top: env(safe-area-inset-top);
 }
 button, input, select { font-family: inherit; }
+button { background: transparent; border: 0; color: inherit; }
 table { border-collapse: collapse; }
 h1, h2, h3, p { margin: 0; }
 
@@ -398,6 +399,52 @@ h1, h2, h3, p { margin: 0; }
   opacity: 0.5;
   pointer-events: none;
 }
+
+.mg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0.24rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  user-select: none;
+}
+.mg-chip:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+.mg-chip.selected {
+  background: color-mix(in srgb, var(--primary) 15%, var(--card));
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+.mg-chip-sm {
+  font-size: 12px;
+  padding: 0.16rem 0.5rem;
+}
+.menu-item-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 12px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: var(--foreground);
+  transition: background-color 0.12s ease;
+}
+.menu-item-btn:hover { background: var(--secondary); }
 </style>
   <style>
     * { box-sizing: border-box; }
@@ -695,13 +742,13 @@ h1, h2, h3, p { margin: 0; }
 
   <!-- Dropdown Menu for Program Options -->
   <div id="programMenu" class="hidden fixed z-50 w-48 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg py-1.5 text-xs">
-    <button data-action="rename-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Rename Program</button>
-    <button data-action="dup-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Duplicate Program</button>
-    <button data-action="export-csv" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Export CSV (Sheets)</button>
-    <button data-action="export-json" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center gap-2">Export JSON Backup</button>
+    <button data-action="rename-prog" class="menu-item-btn">Rename Program</button>
+    <button data-action="dup-prog" class="menu-item-btn">Duplicate Program</button>
+    <button data-action="export-csv" class="menu-item-btn">Export CSV (Sheets)</button>
+    <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v6</div>
-    <button data-action="del-prog" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] text-[var(--error)] flex items-center gap-2">Delete Program</button>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v7</div>
+    <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
   <!-- Main App Workspace -->
@@ -2012,6 +2059,368 @@ h1, h2, h3, p { margin: 0; }
       return c;
     }
 
+
+    // =========================================================================
+    // GRANULAR MUSCLE GROUPS & MULTI-SELECT SPLIT BUILDER (v7)
+    // =========================================================================
+    const SPLIT_MUSCLES = [
+      { key: "chest",        label: "Chest",        short: "Chest",    pattern: "chest_acc",  comp: { name: "Barbell Bench Press", base: "bench", stype: "up", ratio: 0.94, allowBC: true } },
+      { key: "back",         label: "Back / Lats",  short: "Back",     pattern: "row_horiz",  comp: { name: "Bent-Over Barbell Row", base: "row", stype: "up", ratio: 1.00, allowBC: false } },
+      { key: "upper_back",   label: "Upper Back / Traps", short: "Traps", pattern: "rear_delt", comp: { name: "Pendlay Row", base: "row", stype: "up", ratio: 0.95, allowBC: false } },
+      { key: "shoulders",    label: "Shoulders",    short: "Delts",    pattern: "lat_delt",   comp: { name: "Standing Barbell OHP", base: "ohp", stype: "up", ratio: 1.00, allowBC: false } },
+      { key: "biceps",       label: "Biceps",       short: "Biceps",   pattern: "bicep",      comp: { name: "Weighted Chin-Ups", base: "row", stype: "up", ratio: 1.15, allowBC: false } },
+      { key: "triceps",      label: "Triceps",      short: "Triceps",  pattern: "tricep",     comp: { name: "Close-Grip Bench Press", base: "bench", stype: "up", ratio: 0.92, allowBC: false } },
+      { key: "quads",        label: "Quads",        short: "Quads",    pattern: "quad_acc",   comp: { name: "High-Bar Pause Squat", base: "squat", stype: "sq", ratio: 0.90, allowBC: true } },
+      { key: "hamstrings",   label: "Hamstrings",   short: "Hams",     pattern: "ham_iso",    comp: { name: "Barbell Romanian Deadlift (RDL)", base: "deadlift", stype: "dl", ratio: 0.74, allowBC: false } },
+      { key: "glutes",       label: "Glutes",       short: "Glutes",   pattern: "glute_acc",  comp: { name: "Barbell Hip Thrust (heavy)", base: "squat", stype: "sq", ratio: 1.10, allowBC: false } },
+      { key: "calves",       label: "Calves",       short: "Calves",   pattern: "calf",       comp: { name: "Standing Calf Raise", base: "squat", stype: "sq", ratio: 0.45, allowBC: false } },
+      { key: "core",         label: "Core / Abs",   short: "Core",     pattern: "core_ext",   comp: { name: "Ab Wheel Rollout", base: "squat", stype: "sq", ratio: 0.25, allowBC: false } },
+      { key: "conditioning", label: "Conditioning", short: "Cond",     pattern: "cond",       comp: { name: "Kettlebell Swing", base: "deadlift", stype: "dl", ratio: 0.25, allowBC: false } },
+    ];
+
+    const SPLIT_MUSCLE_MAP = Object.fromEntries(SPLIT_MUSCLES.map((m) => [m.key, m]));
+
+    // Deeper exercise rotation pools per specific muscle group
+    const MUSCLE_EXERCISE_POOL = {
+      chest: [
+        { name: "Barbell Bench Press", tag: "Chest", comp: true, base: "bench", stype: "up", ratio: 0.94, bc: true },
+        { name: "Incline Barbell Bench (30°)", tag: "Upper Chest", comp: true, base: "bench", stype: "up", ratio: 0.82 },
+        { name: "Floor Press (Barbell)", tag: "Chest/Tri", comp: true, base: "bench", stype: "up", ratio: 0.90 },
+        { name: "Incline DB Bench Press", tag: "Upper Chest" },
+        { name: "Flat Dumbbell Bench Press", tag: "Chest" },
+        { name: "Cable Chest Fly (mid)", tag: "Chest Iso" },
+        { name: "Low-to-High Cable Fly", tag: "Upper Chest" },
+        { name: "Weighted / Deficit Push-Ups", tag: "Chest" },
+        { name: "Pec Deck / Machine Fly", tag: "Chest Iso" },
+      ],
+      back: [
+        { name: "Bent-Over Barbell Row", tag: "Back", comp: true, base: "row", stype: "up", ratio: 1.00 },
+        { name: "Pendlay Row", tag: "Back Power", comp: true, base: "row", stype: "up", ratio: 0.95 },
+        { name: "Weighted Pull-Ups", tag: "Lats", comp: true, base: "row", stype: "up", ratio: 1.15 },
+        { name: "Seated Cable Row (neutral)", tag: "Mid-Back" },
+        { name: "Chest-Supported DB Row", tag: "Upper Back" },
+        { name: "Neutral-Grip Lat Pulldown", tag: "Lats" },
+        { name: "Single-Arm DB Row", tag: "Lats" },
+        { name: "Wide-Grip Lat Pulldown", tag: "Back Width" },
+        { name: "Straight-Arm Cable Pulldown", tag: "Lats" },
+      ],
+      upper_back: [
+        { name: "Chest-Supported T-Bar Row", tag: "Upper Back", comp: true, base: "row", stype: "up", ratio: 1.00 },
+        { name: "Seal Row / Wide Row", tag: "Upper Back" },
+        { name: "Cable Face Pulls", tag: "Rear Delts" },
+        { name: "Band Pull-Aparts", tag: "Rear Delts" },
+        { name: "Reverse Pec Deck", tag: "Rear Delts" },
+        { name: "Dumbbell Shrug (2s hold)", tag: "Traps" },
+        { name: "Incline Y-T-W Raise", tag: "Scap Control" },
+      ],
+      shoulders: [
+        { name: "Standing Barbell OHP", tag: "Shoulders", comp: true, base: "ohp", stype: "up", ratio: 1.00 },
+        { name: "Push Press (Barbell)", tag: "Delt Power", comp: true, base: "ohp", stype: "up", ratio: 1.18 },
+        { name: "Seated DB Overhead Press", tag: "Shoulders", comp: true, base: "ohp", stype: "up", ratio: 0.82 },
+        { name: "Arnold Press (DB)", tag: "Delts" },
+        { name: "DB Lateral Raise", tag: "Side Delts" },
+        { name: "Cable Lateral Raise", tag: "Side Delts" },
+        { name: "Chest-Supported Rear Delt Fly", tag: "Rear Delts" },
+      ],
+      biceps: [
+        { name: "Weighted Chin-Ups", tag: "Bi / Lats", comp: true, base: "row", stype: "up", ratio: 1.15 },
+        { name: "EZ-Bar Bicep Curl", tag: "Biceps" },
+        { name: "Incline DB Curl", tag: "Long Head" },
+        { name: "Hammer Curl", tag: "Brachialis" },
+        { name: "Preacher / Spider Curl", tag: "Short Head" },
+        { name: "Cable Rope Curl", tag: "Biceps" },
+        { name: "Reverse EZ-Bar Curl", tag: "Forearms" },
+      ],
+      triceps: [
+        { name: "Close-Grip Bench Press", tag: "Tri / Chest", comp: true, base: "bench", stype: "up", ratio: 0.92 },
+        { name: "Weighted Parallel Dips", tag: "Tri / Chest", comp: true, base: "bench", stype: "up", ratio: 0.95 },
+        { name: "JM Press (EZ-Bar)", tag: "Lockout" },
+        { name: "EZ-Bar Skull Crushers", tag: "Triceps" },
+        { name: "Cable Rope Pushdown", tag: "Triceps" },
+        { name: "Overhead Cable Triceps Ext", tag: "Long Head" },
+        { name: "Rolling DB Triceps Ext", tag: "Triceps" },
+      ],
+      quads: [
+        { name: "Box Squat (parallel)", tag: "ME Squat", comp: true, base: "squat", stype: "sq", ratio: 0.92, bc: true },
+        { name: "Front Squat (Barbell)", tag: "Quad Squat", comp: true, base: "squat", stype: "sq", ratio: 0.82 },
+        { name: "High-Bar Pause Squat", tag: "Pause Squat", comp: true, base: "squat", stype: "sq", ratio: 0.90 },
+        { name: "Leg Press", tag: "Quads" },
+        { name: "Hack Squat", tag: "Quads" },
+        { name: "Bulgarian Split Squat (DB)", tag: "Quads / Uni" },
+        { name: "Leg Extension (2s squeeze)", tag: "Quads Iso" },
+        { name: "Heels-Elevated Goblet Squat", tag: "Quads" },
+      ],
+      hamstrings: [
+        { name: "Conventional Deadlift", tag: "ME Hinge", comp: true, base: "deadlift", stype: "dl", ratio: 1.00, bc: true },
+        { name: "Barbell Romanian Deadlift (RDL)", tag: "RDL", comp: true, base: "deadlift", stype: "dl", ratio: 0.74 },
+        { name: "Deficit Deadlift", tag: "Hinge", comp: true, base: "deadlift", stype: "dl", ratio: 0.90 },
+        { name: "Seated Hamstring Curl", tag: "Hams Iso" },
+        { name: "Lying Hamstring Curl", tag: "Hams Iso" },
+        { name: "Glute-Ham Raise / Nordic Ecc.", tag: "Hamstrings" },
+        { name: "DB Romanian Deadlift", tag: "Hamstrings" },
+        { name: "Single-Leg DB RDL", tag: "Hams / Uni" },
+      ],
+      glutes: [
+        { name: "Barbell Hip Thrust (heavy)", tag: "Glutes", comp: true, base: "squat", stype: "sq", ratio: 1.10 },
+        { name: "Sumo Deadlift", tag: "Glutes/Hinge", comp: true, base: "deadlift", stype: "dl", ratio: 1.00, bc: true },
+        { name: "B-Stance Hip Thrust", tag: "Glutes" },
+        { name: "Walking Lunges (DB)", tag: "Glutes / Uni" },
+        { name: "Reverse Lunge (DB)", tag: "Glutes / Uni" },
+        { name: "Cable Pull-Through", tag: "Glutes" },
+        { name: "45° Weighted Back Extension", tag: "Glute/Ham" },
+      ],
+      calves: [
+        { name: "Standing Calf Raise", tag: "Calves" },
+        { name: "Seated Calf Raise", tag: "Calves" },
+        { name: "Leg Press Calf Press", tag: "Calves" },
+        { name: "Single-Leg Standing Calf Raise", tag: "Calves" },
+      ],
+      core: [
+        { name: "Ab Wheel Rollout", tag: "Core: Anti-Ext", tempo: "Controlled (2–3s ecc.)" },
+        { name: "Cable Pallof Press", tag: "Core: Anti-Rot", tempo: "Iso / Braced Hold" },
+        { name: "Hanging Leg Raise", tag: "Core: Flexion", tempo: "Controlled (2–3s ecc.)" },
+        { name: "Heavy Farmer's Carry", tag: "Core: Carry", tempo: "Tall Braced Gait" },
+        { name: "Weighted Deadbug", tag: "Core: Anti-Ext", tempo: "Iso / Braced Hold" },
+        { name: "Rope Cable Crunch", tag: "Core: Flexion", tempo: "Controlled (2–3s ecc.)" },
+        { name: "Single-Arm Suitcase Carry", tag: "Core: Anti-Rot", tempo: "Tall Braced Gait" },
+      ],
+      conditioning: [
+        { name: "Kettlebell Swing", tag: "Cond", tempo: "Explosive / Crisp" },
+        { name: "Sled Push / Prowler", tag: "Cond", tempo: "Brisk Metabolic" },
+        { name: "Assault Bike Sprint", tag: "Cond", tempo: "Explosive / Crisp" },
+        { name: "Battle Ropes", tag: "Cond", tempo: "Brisk Metabolic" },
+        { name: "DB Thruster", tag: "Cond", tempo: "Explosive / Crisp" },
+        { name: "Backward Sled Drag", tag: "Cond", tempo: "Brisk Metabolic" },
+      ],
+    };
+
+    const SPLIT_PRESETS = [
+      {
+        key: "5day_ind",
+        label: "5-Day Individual Groups",
+        desc: "Chest · Back · Shoulders · Arms · Legs",
+        days: [
+          { name: "Day 1 — Chest", focus: "Horizontal & Upper Chest", type: "me_upper", style: "me", muscles: ["chest", "core"] },
+          { name: "Day 2 — Back", focus: "Width & Thickness", type: "me_upper", style: "me", muscles: ["back", "upper_back"] },
+          { name: "Day 3 — Shoulders", focus: "Delts & Scapular Stability", type: "de_upper", style: "hyp", muscles: ["shoulders", "upper_back", "core"] },
+          { name: "Day 4 — Arms", focus: "Biceps, Triceps & Forearms", type: "de_upper", style: "hyp", muscles: ["biceps", "triceps", "conditioning"] },
+          { name: "Day 5 — Legs", focus: "Quads, Hams, Glutes & Calves", type: "me_lower", style: "me", muscles: ["quads", "hamstrings", "glutes", "calves"] },
+        ],
+      },
+      {
+        key: "3day_ppl",
+        label: "3-Day Push / Pull / Legs",
+        desc: "Classic PPL — 3 days (or repeat 6 days)",
+        days: [
+          { name: "Day 1 — Push", focus: "Chest, Shoulders & Triceps", type: "me_upper", style: "me", muscles: ["chest", "shoulders", "triceps", "core"] },
+          { name: "Day 2 — Pull", focus: "Back, Rear Delts & Biceps", type: "de_upper", style: "hyp", muscles: ["back", "upper_back", "biceps", "core"] },
+          { name: "Day 3 — Legs", focus: "Quads, Hamstrings, Glutes & Calves", type: "me_lower", style: "me", muscles: ["quads", "hamstrings", "glutes", "calves"] },
+        ],
+      },
+      {
+        key: "3day_arnold",
+        label: "3-Day Chest&Back / Delts&Arms / Legs",
+        desc: "Antagonist supersets — Arnold style",
+        days: [
+          { name: "Day 1 — Chest & Back", focus: "Push/Pull Antagonist Supersets", type: "me_upper", style: "me", muscles: ["chest", "back", "upper_back"] },
+          { name: "Day 2 — Shoulders & Arms", focus: "Delts, Biceps & Triceps", type: "de_upper", style: "hyp", muscles: ["shoulders", "biceps", "triceps", "core"] },
+          { name: "Day 3 — Legs & Conditioning", focus: "Quads, Hams, Glutes & GPP", type: "me_lower", style: "me", muscles: ["quads", "hamstrings", "glutes", "calves", "conditioning"] },
+        ],
+      },
+      {
+        key: "4day_ul",
+        label: "4-Day Upper / Lower",
+        desc: "Upper A · Lower A · Upper B · Lower B",
+        days: [
+          { name: "Day 1 — Upper A (Heavy)", focus: "Chest, Back & Arms", type: "me_upper", style: "me", muscles: ["chest", "back", "shoulders", "biceps", "triceps"] },
+          { name: "Day 2 — Lower A (Quad Bias)", focus: "Quads, Hams & Core", type: "me_lower", style: "me", muscles: ["quads", "hamstrings", "calves", "core"] },
+          { name: "Day 3 — Upper B (Speed/Pump)", focus: "Delts, Back & Arms", type: "de_upper", style: "de", muscles: ["shoulders", "chest", "back", "upper_back", "triceps", "biceps"] },
+          { name: "Day 4 — Lower B (Hinge/Glute)", focus: "Posterior Chain & Cond", type: "de_lower", style: "de", muscles: ["hamstrings", "glutes", "quads", "core", "conditioning"] },
+        ],
+      },
+      {
+        key: "4day_ppla",
+        label: "4-Day Press / Pull / Legs / Arms+Cond",
+        desc: "Press · Pull · Legs · Arms, Core & Cut",
+        days: [
+          { name: "Day 1 — Press", focus: "Chest, Shoulders & Triceps", type: "me_upper", style: "me", muscles: ["chest", "shoulders", "triceps"] },
+          { name: "Day 2 — Pull", focus: "Back, Traps & Biceps", type: "me_upper", style: "hyp", muscles: ["back", "upper_back", "biceps"] },
+          { name: "Day 3 — Legs", focus: "Quads, Hamstrings, Glutes & Calves", type: "me_lower", style: "me", muscles: ["quads", "hamstrings", "glutes", "calves"] },
+          { name: "Day 4 — Arms, Core & Cond", focus: "Arms Pump + Abs + Metabolic", type: "de_upper", style: "hyp", muscles: ["biceps", "triceps", "core", "conditioning"] },
+        ],
+      },
+      {
+        key: "4day_conj",
+        label: "4-Day Classic Conjugate",
+        desc: "ME Lower · ME Upper · DE Lower · DE Upper",
+        days: [
+          { name: "Day 1 — Max Effort Lower", focus: "Heavy Squat/Hinge + Core", type: "me_lower", style: "me", muscles: ["quads", "hamstrings", "glutes", "core"] },
+          { name: "Day 2 — Max Effort Upper", focus: "Heavy Press + Upper Back", type: "me_upper", style: "me", muscles: ["chest", "back", "upper_back", "triceps", "core"] },
+          { name: "Day 3 — Dynamic Effort Lower", focus: "Speed Squat/Pull + Density", type: "de_lower", style: "de", muscles: ["quads", "hamstrings", "glutes", "calves", "conditioning"] },
+          { name: "Day 4 — Dynamic Effort Upper", focus: "Speed Bench + Delts/Arms", type: "de_upper", style: "de", muscles: ["chest", "shoulders", "back", "biceps", "triceps", "conditioning"] },
+        ],
+      },
+    ];
+
+    function inferMuscleGroupsForDay(day) {
+      if (Array.isArray(day.muscleGroups) && day.muscleGroups.length) return day.muscleGroups;
+      const found = new Set();
+      day.blocks.forEach((b) => b.exercises.forEach((e) => {
+        const pat = detectPattern(e);
+        if (["me_squat","de_squat","quad_acc"].includes(pat)) found.add("quads");
+        else if (["me_hinge","de_pull","hinge_acc","ham_iso"].includes(pat)) found.add("hamstrings");
+        else if (pat === "glute_acc") found.add("glutes");
+        else if (pat === "unilat") { found.add("quads"); found.add("glutes"); }
+        else if (pat === "calf") found.add("calves");
+        else if (["me_press","de_bench","chest_acc"].includes(pat)) found.add("chest");
+        else if (["row_horiz","pull_vert"].includes(pat)) found.add("back");
+        else if (pat === "rear_delt") found.add("upper_back");
+        else if (["ohp","lat_delt"].includes(pat)) found.add("shoulders");
+        else if (pat === "bicep") found.add("biceps");
+        else if (pat === "tricep") found.add("triceps");
+        else if (pat.startsWith("core_")) found.add("core");
+        else if (pat === "cond") found.add("conditioning");
+      }));
+      return [...found];
+    }
+
+    function _pickFromPool(muscleKey, usedNames, prog, preferCompound, weekOffset) {
+      const pool = MUSCLE_EXERCISE_POOL[muscleKey] || MUSCLE_EXERCISE_POOL.chest;
+      const filtered = pool.filter((item) => preferCompound ? item.comp : !item.comp);
+      const source = filtered.length ? filtered : pool;
+      const eqOk = (item) => getEquipmentStatus(item.name, prog).ok;
+      // Rotate deterministically by weekOffset so multi-week splits vary exercises automatically!
+      for (let step = 0; step < source.length; step++) {
+        const cand = source[(step + weekOffset) % source.length];
+        if (!usedNames.has(cand.name.toLowerCase()) && eqOk(cand)) {
+          usedNames.add(cand.name.toLowerCase());
+          return cand;
+        }
+      }
+      // Fallback via TAILOR_OPTIONS for user's equipment
+      const mInfo = SPLIT_MUSCLE_MAP[muscleKey];
+      if (mInfo && prog) {
+        const tc = pickCandidate(mInfo.pattern, new Set(prog.equipment), prog.jointFilters);
+        if (tc && !usedNames.has(tc.name.toLowerCase())) {
+          usedNames.add(tc.name.toLowerCase());
+          return { name: tc.name, tag: mInfo.short, comp: !!tc.base, base: tc.base, stype: tc.stype, ratio: tc.ratio, bc: tc.bc, tempo: tc.tempo };
+        }
+      }
+      // Final fallback (allow reuse without crashing)
+      const fb = source[weekOffset % source.length];
+      usedNames.add(fb.name.toLowerCase());
+      return fb;
+    }
+
+    function inferDayTypeFromMuscles(muscleKeys, style = "me") {
+      const hasLower = muscleKeys.some((k) => ["quads", "hamstrings", "glutes"].includes(k));
+      const hasUpper = muscleKeys.some((k) => ["chest", "back", "shoulders", "biceps", "triceps", "upper_back"].includes(k));
+      if (hasLower && !hasUpper) return style === "de" ? "de_lower" : "me_lower";
+      if (hasUpper && !hasLower) return style === "de" ? "de_upper" : "me_upper";
+      if (style === "de") return "de_upper";
+      return hasUpper ? "me_upper" : "custom";
+    }
+
+    function buildWorkoutForMuscles(muscleKeys, opts = {}) {
+      const prog = opts.prog || activeProgram();
+      ensureProfile(prog);
+      const keys = (muscleKeys && muscleKeys.length) ? muscleKeys : ["chest", "back"];
+      const style = opts.style || "me"; // "me" | "de" | "hyp"
+      const weekNum = opts.weekNum || 1;
+      const wOff = Math.max(0, weekNum - 1);
+      const deWave = ((wOff) % 3) + 1;
+      const deZone = deWave === 1 ? "explosive" : deWave === 2 ? "speed_strength" : "strength_speed";
+      const used = new Set();
+
+      const autoTitle = keys.slice(0, 3).map((k) => SPLIT_MUSCLE_MAP[k]?.short || k).join(" + ") + (keys.length > 3 ? ` +${keys.length - 3}` : "");
+      const name = opts.name || `Day ${opts.dayIndex || 1} — ${autoTitle}`;
+      const focus = opts.focus || keys.map((k) => SPLIT_MUSCLE_MAP[k]?.label || k).join(", ");
+      const dayType = opts.type || inferDayTypeFromMuscles(keys, style);
+
+      // 1) Primary Compounds (up to 2)
+      const compMuscles = keys.filter((k) => !["core", "conditioning", "calves"].includes(k));
+      const c1Key = compMuscles[0] || keys[0];
+      const c2Key = compMuscles[1] || compMuscles[0] || keys[1] || keys[0];
+      const c1Pick = _pickFromPool(c1Key, used, prog, true, wOff);
+      const c2Pick = _pickFromPool(c2Key, used, prog, true, wOff + 1);
+
+      const c1Ex = createExerciseObj({
+        name: c1Pick.name,
+        tag: c1Pick.tag || (SPLIT_MUSCLE_MAP[c1Key]?.short || "Compound"),
+        setsReps: style === "de" ? (c1Pick.stype === "up" ? "9 × 3" : "10 × 2") : style === "hyp" ? "4 × 6–8" : "Work up to 3RM",
+        rest: style === "de" ? "45–60s" : "2–3 min",
+        notes: c1Pick.comp ? "" : "RPE 8–9",
+        useCalc: !!c1Pick.comp,
+        baseLift: c1Pick.base || "squat",
+        speedType: c1Pick.stype || "sq",
+        varRatio: c1Pick.ratio || 1.0,
+        zone: style === "de" ? deZone : style === "hyp" ? "controlled" : (wOff % 2 === 0 ? "heavy_me" : "max_me"),
+        allowBC: !!c1Pick.bc,
+        tempo: c1Pick.tempo || "",
+      });
+      const c2Ex = createExerciseObj({
+        name: c2Pick.name,
+        tag: c2Pick.tag || (SPLIT_MUSCLE_MAP[c2Key]?.short || "Compound"),
+        setsReps: style === "de" && c2Pick.stype === "dl" ? "8 × 1" : "4 × 6–8",
+        rest: style === "de" && c2Pick.stype === "dl" ? "30–45s" : "90–120s",
+        notes: c2Pick.comp ? "" : "RPE 8",
+        useCalc: !!c2Pick.comp,
+        baseLift: c2Pick.base || "bench",
+        speedType: c2Pick.stype || "up",
+        varRatio: c2Pick.ratio || 1.0,
+        zone: style === "de" && c2Pick.stype === "dl" ? deZone : "controlled",
+        allowBC: !!c2Pick.bc,
+        tempo: c2Pick.tempo || "",
+      });
+
+      // 2) Superset A (2 exercises)
+      const accOrder = [...keys.filter((k) => !["core", "conditioning"].includes(k)), ...keys.filter((k) => ["core", "conditioning"].includes(k))];
+      const a1K = accOrder[0] || keys[0];
+      const a2K = accOrder[1] || accOrder[0] || keys[0];
+      const a1P = _pickFromPool(a1K, used, prog, false, wOff);
+      const a2P = _pickFromPool(a2K, used, prog, false, wOff + 1);
+
+      // 3) Giant Set B (3 exercises)
+      const b1K = accOrder[2 % accOrder.length];
+      const b2K = accOrder[3 % accOrder.length];
+      const b3K = accOrder[4 % accOrder.length];
+      const b1P = _pickFromPool(b1K, used, prog, false, wOff + 2);
+      const b2P = _pickFromPool(b2K, used, prog, false, wOff + 3);
+      const b3P = _pickFromPool(b3K, used, prog, false, wOff + 4);
+
+      const mkAcc = (p, restTxt) => createExerciseObj({
+        name: p.name, tag: p.tag, setsReps: "3 × 10–12", rest: restTxt, notes: "RPE 8.5",
+        useCalc: false, tempo: p.tempo || "Controlled (2–3s ecc.)",
+      });
+
+      const blocks = [
+        { id: uid("blk"), type: "compound", label: "Primary Compounds", rounds: "", restBetween: "", exercises: [c1Ex, c2Ex] },
+        { id: uid("blk"), type: "superset", label: "Superset A", rounds: "3 rounds", restBetween: "45s", exercises: [mkAcc(a1P, "0s → A2"), mkAcc(a2P, "45s")] },
+        { id: uid("blk"), type: "giant", label: "Giant Set B", rounds: "3 rounds", restBetween: "60s", exercises: [mkAcc(b1P, "0s → B2"), mkAcc(b2P, "0s → B3"), mkAcc(b3P, "60s")] },
+      ];
+
+      // 4) Optional Finisher C (core + conditioning if selected or default metabolic pair)
+      const f1K = keys.includes("core") ? "core" : (keys[keys.length - 1] || "core");
+      const f2K = keys.includes("conditioning") ? "conditioning" : "conditioning";
+      const f1P = _pickFromPool(f1K, used, prog, false, wOff);
+      const f2P = _pickFromPool(f2K, used, prog, false, wOff + 1);
+      blocks.push({
+        id: uid("blk"), type: "finisher", label: "Finisher C (Optional)", rounds: "2–3 rounds", restBetween: "45s",
+        exercises: [
+          createExerciseObj({ name: f1P.name, tag: f1P.tag, setsReps: "3 × 12–15", rest: "0s → C2", notes: "Braced", tempo: f1P.tempo || "Controlled (2–3s ecc.)" }),
+          createExerciseObj({ name: f2P.name, tag: f2P.tag, setsReps: "3 × 30s hard", rest: "45s", notes: "Metabolic", tempo: f2P.tempo || "Brisk Metabolic" }),
+        ],
+      });
+
+      return { id: uid("day"), name, focus, type: dayType, muscleGroups: [...keys], blocks };
+    }
+
+    function applySplitPresetToWeek(wk, preset, prog, weekNum) {
+      wk.workouts = preset.days.map((d, i) => buildWorkoutForMuscles(d.muscles, {
+        prog, name: d.name, focus: d.focus, type: d.type, style: d.style, weekNum, dayIndex: i + 1,
+      }));
+    }
+
     const STORAGE_KEY = "conjugate_studio_state_v1";
 
     // =========================================================================
@@ -2504,6 +2913,7 @@ h1, h2, h3, p { margin: 0; }
               <span class="px-2 py-0.5 rounded-md text-xs font-medium soft-badge-c3">DE Wave ${wk.deWave}</span>
             </div>
             <div class="flex items-center gap-1">
+              <button id="btnSplitBuilder" class="btn btn-primary" title="Change weekly split (5-Day, PPL, Arnold, Upper/Lower, Custom)">Split Builder</button>
               <button id="btnGotoTailor" class="btn btn-secondary" title="Tailor lifts to your equipment">Tailor Equipment</button>
               <button id="btnDupWeek" class="btn btn-secondary" title="Duplicate this week">Duplicate Wk</button>
               ${prog.weeks.length > 1 ? `<button id="btnDelWeek" class="btn btn-danger" title="Delete this week">Remove Wk</button>` : ""}
@@ -2681,20 +3091,38 @@ h1, h2, h3, p { margin: 0; }
         ${renderWeekWorkoutStrip(prog, true)}
         ${weekCard}
 
-        <!-- Active Workout Header -->
-        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <select class="field font-semibold" data-day-field="type">
-              ${Object.entries(DAY_TYPES).map(([k, v]) => `<option value="${k}" ${day.type===k?"selected":""}>${v.label}</option>`).join("")}
-            </select>
-            <input class="field font-semibold text-sm flex-1 min-w-[180px]" data-day-field="name" value="${esc(day.name)}" />
-            <input class="field w-full sm:w-56" data-day-field="focus" value="${esc(day.focus)}" placeholder="Workout focus note" />
+        <!-- Active Workout Header + Multi-Select Muscle Groups -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <select class="field font-semibold" data-day-field="type">
+                ${Object.entries(DAY_TYPES).map(([k, v]) => `<option value="${k}" ${day.type===k?"selected":""}>${v.label}</option>`).join("")}
+              </select>
+              <input class="field font-semibold text-sm flex-1 min-w-[180px]" data-day-field="name" value="${esc(day.name)}" />
+              <input class="field w-full sm:w-56" data-day-field="focus" value="${esc(day.focus)}" placeholder="Workout focus note" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button class="btn btn-ghost btn-icon" data-move-day="-1" title="Move workout earlier" ${dIdx===0?"disabled style='opacity:0.35'":""}>←</button>
+              <button class="btn btn-ghost btn-icon" data-move-day="1" title="Move workout later" ${dIdx===wk.workouts.length-1?"disabled style='opacity:0.35'":""}>→</button>
+              <button class="btn btn-secondary" id="btnDupWorkout">Duplicate</button>
+              <button class="btn btn-danger" id="btnDelWorkout">Remove Workout</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button class="btn btn-ghost btn-icon" data-move-day="-1" title="Move workout earlier" ${dIdx===0?"disabled style='opacity:0.35'":""}>←</button>
-            <button class="btn btn-ghost btn-icon" data-move-day="1" title="Move workout later" ${dIdx===wk.workouts.length-1?"disabled style='opacity:0.35'":""}>→</button>
-            <button class="btn btn-secondary" id="btnDupWorkout">Duplicate</button>
-            <button class="btn btn-danger" id="btnDelWorkout">Remove Workout</button>
+
+          <div class="pt-2.5 border-t border-[var(--border)] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-medium text-[var(--muted-foreground)]">Targeted Muscle Groups (multi-select):</span>
+              <button class="btn btn-secondary text-xs" id="btnRebuildDayMuscles" title="Generate 2 compounds + superset + giant set + finisher for the selected muscles">↻ Rebuild Day from Selected</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${(() => {
+                const selectedMG = new Set(inferMuscleGroupsForDay(day));
+                return SPLIT_MUSCLES.map((m) => `
+                  <button type="button" class="mg-chip mg-chip-sm ${selectedMG.has(m.key) ? "selected" : ""}" data-toggle-day-mg="${m.key}">
+                    ${selectedMG.has(m.key) ? "✓ " : ""}${esc(m.label)}
+                  </button>`).join("");
+              })()}
+            </div>
           </div>
         </section>
 
@@ -3138,40 +3566,262 @@ h1, h2, h3, p { margin: 0; }
     // MODALS
     // =========================================================================
     function showAddWorkoutModal() {
+      const prog = activeProgram();
       const wk = activeWeek();
       const nextNum = wk.workouts.length + 1;
+      const selected = new Set(["chest", "back"]);
+      let selStyle = "me";
+
+      const renderChips = () => SPLIT_MUSCLES.map((m) => `
+        <button type="button" class="mg-chip ${selected.has(m.key) ? "selected" : ""}" data-aw-mg="${m.key}">
+          ${selected.has(m.key) ? "✓ " : ""}${esc(m.label)}
+        </button>`).join("");
+
       openModal(`
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-md w-full p-4 space-y-3 shadow-xl">
-          <div class="flex items-center justify-between">
-            <h3 class="font-semibold text-base">Add Workout to Week ${wk.week}</h3>
+        <div class="modal-shell">
+          <div class="modal-header-fixed flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-base">Add Workout to Week ${wk.week}</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Multi-select specific muscle groups OR choose a quick preset.</p>
+            </div>
             <button class="btn btn-ghost btn-icon" id="mClose">×</button>
           </div>
-          <p class="text-xs text-[var(--muted-foreground)]">Start from a Conjugate template (compounds + supersets) or a blank day:</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${[
-              ["me_lower", "ME Lower", "Heavy squat/hinge + superset"],
-              ["me_upper", "ME Upper", "Heavy press + row + giant set"],
-              ["de_lower", "DE Lower", "Speed squat/pull + superset"],
-              ["de_upper", "DE Upper", "Speed bench + OHP + superset"],
-              ["conditioning", "Conditioning / Core", "GPP sleds, carries & abs"],
-              ["blank", "Blank Workout", "Start with 1 compound"],
-            ].map(([k, title, sub]) => `
-              <button class="text-left p-3 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer" data-create-workout="${k}">
-                <div class="font-semibold text-sm">${title}</div>
-                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${sub}</div>
-              </button>`).join("")}
+          <div class="p-3.5 modal-scroll-body space-y-4 scrollbar-thin">
+            <!-- Custom Multi-Select Muscle Group Builder -->
+            <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold">Custom Multi-Select Muscle Group Day</span>
+                <select id="awStyle" class="field">
+                  <option value="me">Heavy / Max Effort</option>
+                  <option value="de">Speed / Dynamic Effort</option>
+                  <option value="hyp">Hypertrophy / Pump</option>
+                </select>
+              </div>
+              <div id="awChips" class="flex flex-wrap gap-1.5">${renderChips()}</div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <input id="awCustomName" class="field flex-1 min-w-[160px]" placeholder="Custom name (optional, auto-named if blank)" />
+                <button id="btnAwCreate" class="btn btn-primary">+ Build Day (<span id="awCount">2</span> selected)</button>
+              </div>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">Or Pick a Quick Day Template</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${[
+                  ["me_lower", "ME Lower", "Heavy squat/hinge + superset"],
+                  ["me_upper", "ME Upper", "Heavy press + row + giant set"],
+                  ["de_lower", "DE Lower", "Speed squat/pull + superset"],
+                  ["de_upper", "DE Upper", "Speed bench + OHP + superset"],
+                  ["mg:chest,shoulders,triceps", "Push Day", "Chest + Shoulders + Triceps"],
+                  ["mg:back,upper_back,biceps", "Pull Day", "Back + Traps + Biceps"],
+                  ["mg:quads,hamstrings,glutes,calves", "Legs Day", "Quads + Hams + Glutes + Calves"],
+                  ["mg:chest,back,upper_back", "Chest & Back", "Antagonist push/pull supersets"],
+                  ["mg:shoulders,biceps,triceps", "Shoulders & Arms", "Delts + Biceps + Triceps"],
+                  ["mg:biceps,triceps", "Arms Only", "Biceps + Triceps pump"],
+                  ["conditioning", "Conditioning / Core", "GPP sleds, carries & abs"],
+                  ["blank", "Blank Workout", "Start with 1 compound"],
+                ].map(([k, title, sub]) => `
+                  <button class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer" data-create-workout="${k}" data-create-title="${title}">
+                    <div class="font-semibold text-xs">${title}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+                  </button>`).join("")}
+              </div>
+            </div>
           </div>
         </div>`);
+
+      const bindChips = () => {
+        document.getElementById("awCount").textContent = String(selected.size);
+        document.querySelectorAll("[data-aw-mg]").forEach((btn) => {
+          btn.onclick = () => {
+            const k = btn.dataset.awMg;
+            if (selected.has(k)) selected.delete(k); else selected.add(k);
+            document.getElementById("awChips").innerHTML = renderChips();
+            bindChips();
+          };
+        });
+      };
+      bindChips();
+
       document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("awStyle").onchange = (e) => { selStyle = e.target.value; };
+      document.getElementById("btnAwCreate").onclick = () => {
+        if (!selected.size) { toast("Select at least one muscle group", "warn"); return; }
+        const customName = (document.getElementById("awCustomName").value || "").trim();
+        const nw = buildWorkoutForMuscles([...selected], { prog, name: customName || undefined, style: selStyle, weekNum: wk.week, dayIndex: nextNum });
+        wk.workouts.push(nw);
+        state.activeWorkoutIdx = wk.workouts.length - 1;
+        saveState(); closeModal(); render();
+        toast(`Added ${nw.name}`);
+      };
+
       document.querySelectorAll("[data-create-workout]").forEach((btn) => {
         btn.onclick = () => {
-          const nw = createTemplateWorkout(btn.dataset.createWorkout, nextNum);
+          const k = btn.dataset.createWorkout;
+          let nw;
+          if (k.startsWith("mg:")) {
+            const ms = k.slice(3).split(",");
+            nw = buildWorkoutForMuscles(ms, { prog, name: `Day ${nextNum} — ${btn.dataset.createTitle}`, style: "hyp", weekNum: wk.week, dayIndex: nextNum });
+          } else {
+            nw = createTemplateWorkout(k, nextNum);
+            nw.muscleGroups = inferMuscleGroupsForDay(nw);
+          }
           wk.workouts.push(nw);
           state.activeWorkoutIdx = wk.workouts.length - 1;
           saveState(); closeModal(); render();
           toast(`Added ${nw.name}`);
         };
       });
+    }
+
+    function showSplitBuilderModal() {
+      const prog = activeProgram();
+      const wk = activeWeek();
+      let scope = "week";
+      // Editable custom day rows starting from active week's structure
+      let customDays = wk.workouts.map((d) => ({
+        name: d.name,
+        muscles: inferMuscleGroupsForDay(d).length ? inferMuscleGroupsForDay(d) : ["chest"],
+        style: d.type.startsWith("de_") ? "de" : "me",
+      }));
+
+      const renderCustomDays = () => customDays.map((cd, di) => `
+        <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <input class="field flex-1 min-w-[140px] font-semibold" data-sb-name="${di}" value="${esc(cd.name)}" />
+            <select class="field" data-sb-style="${di}">
+              <option value="me" ${cd.style==="me"?"selected":""}>Heavy / ME</option>
+              <option value="de" ${cd.style==="de"?"selected":""}>Speed / DE</option>
+              <option value="hyp" ${cd.style==="hyp"?"selected":""}>Hypertrophy</option>
+            </select>
+            ${customDays.length > 1 ? `<button class="btn btn-ghost btn-icon" style="color:var(--error)" data-sb-del="${di}" title="Remove day">×</button>` : ""}
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${SPLIT_MUSCLES.map((m) => {
+              const on = cd.muscles.includes(m.key);
+              return `<button type="button" class="mg-chip mg-chip-sm ${on ? "selected" : ""}" data-sb-mg="${di}:${m.key}">${on ? "✓ " : ""}${esc(m.short)}</button>`;
+            }).join("")}
+          </div>
+        </div>`).join("");
+
+      openModal(`
+        <div class="modal-shell">
+          <div class="modal-header-fixed flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-base">Split Builder — Break Down Your Week</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Pick a popular split preset or multi-select exact muscle groups per day.</p>
+            </div>
+            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+          </div>
+
+          <div class="p-3.5 modal-scroll-body space-y-4 scrollbar-thin">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)]">
+              <span class="text-xs font-medium">Apply changes to:</span>
+              <div class="flex gap-1.5">
+                <button class="btn ${scope==="week"?"btn-primary":"btn-secondary"}" id="sbScopeWk">Week ${wk.week} Only</button>
+                <button class="btn ${scope==="all"?"btn-primary":"btn-secondary"}" id="sbScopeAll">All ${prog.weeks.length} Weeks</button>
+              </div>
+            </div>
+
+            <!-- Presets -->
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">Popular Split Presets (click to load into editor)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${SPLIT_PRESETS.map((pr) => `
+                  <button class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer" data-sb-preset="${pr.key}">
+                    <div class="font-semibold text-xs">${esc(pr.label)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(pr.desc)}</div>
+                  </button>`).join("")}
+              </div>
+            </div>
+
+            <!-- Editable Days with Multi-Select Muscles -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">Customize Each Day (<span id="sbDayCount">${customDays.length}</span> days/week)</span>
+                <button class="btn btn-secondary text-xs" id="sbAddDay">+ Add Day</button>
+              </div>
+              <div id="sbDaysList" class="space-y-2">${renderCustomDays()}</div>
+            </div>
+          </div>
+
+          <div class="modal-footer-fixed flex justify-end gap-2">
+            <button class="btn btn-secondary" id="mCancel">Cancel</button>
+            <button class="btn btn-primary" id="sbApply">Apply Split</button>
+          </div>
+        </div>`);
+
+      const bindCustom = () => {
+        document.getElementById("sbDayCount").textContent = String(customDays.length);
+        document.querySelectorAll("[data-sb-name]").forEach((inp) => {
+          inp.oninput = () => { customDays[Number(inp.dataset.sbName)].name = inp.value; };
+        });
+        document.querySelectorAll("[data-sb-style]").forEach((sel) => {
+          sel.onchange = () => { customDays[Number(sel.dataset.sbStyle)].style = sel.value; };
+        });
+        document.querySelectorAll("[data-sb-del]").forEach((btn) => {
+          btn.onclick = () => {
+            customDays.splice(Number(btn.dataset.sbDel), 1);
+            document.getElementById("sbDaysList").innerHTML = renderCustomDays();
+            bindCustom();
+          };
+        });
+        document.querySelectorAll("[data-sb-mg]").forEach((btn) => {
+          btn.onclick = () => {
+            const [diS, mk] = btn.dataset.sbMg.split(":");
+            const cd = customDays[Number(diS)];
+            if (cd.muscles.includes(mk)) {
+              if (cd.muscles.length > 1) cd.muscles = cd.muscles.filter((x) => x !== mk);
+              else toast("Keep at least 1 muscle group per day", "warn");
+            } else {
+              cd.muscles.push(mk);
+            }
+            document.getElementById("sbDaysList").innerHTML = renderCustomDays();
+            bindCustom();
+          };
+        });
+      };
+      bindCustom();
+
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("mCancel").onclick = closeModal;
+      document.getElementById("sbScopeWk").onclick = () => {
+        scope = "week";
+        document.getElementById("sbScopeWk").className = "btn btn-primary";
+        document.getElementById("sbScopeAll").className = "btn btn-secondary";
+      };
+      document.getElementById("sbScopeAll").onclick = () => {
+        scope = "all";
+        document.getElementById("sbScopeAll").className = "btn btn-primary";
+        document.getElementById("sbScopeWk").className = "btn btn-secondary";
+      };
+      document.getElementById("sbAddDay").onclick = () => {
+        customDays.push({ name: `Day ${customDays.length + 1} — Custom`, muscles: ["core", "conditioning"], style: "hyp" });
+        document.getElementById("sbDaysList").innerHTML = renderCustomDays();
+        bindCustom();
+      };
+      document.querySelectorAll("[data-sb-preset]").forEach((btn) => {
+        btn.onclick = () => {
+          const pr = SPLIT_PRESETS.find((x) => x.key === btn.dataset.sbPreset);
+          if (!pr) return;
+          customDays = pr.days.map((d) => ({ name: d.name, muscles: [...d.muscles], style: d.style }));
+          document.getElementById("sbDaysList").innerHTML = renderCustomDays();
+          bindCustom();
+          toast(`Loaded "${pr.label}" — tap Apply Split`);
+        };
+      });
+      document.getElementById("sbApply").onclick = () => {
+        const targetWeeks = scope === "all" ? prog.weeks : [wk];
+        targetWeeks.forEach((tw) => {
+          tw.workouts = customDays.map((cd, i) => buildWorkoutForMuscles(cd.muscles, {
+            prog, name: cd.name, style: cd.style, weekNum: tw.week, dayIndex: i + 1,
+          }));
+        });
+        state.activeWorkoutIdx = 0;
+        saveState(); closeModal(); render();
+        toast(`Applied ${customDays.length}-day split to ${scope==="all" ? `all ${prog.weeks.length} weeks` : `Week ${wk.week}`}!`);
+      };
     }
 
     function showNewProgramModal() {
@@ -3185,23 +3835,26 @@ h1, h2, h3, p { margin: 0; }
             <span class="text-xs text-[var(--muted-foreground)]">Program Name</span>
             <input id="npName" class="field w-full text-sm" value="Custom Conjugate Block" />
           </label>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="block space-y-1">
-              <span class="text-xs text-[var(--muted-foreground)]">Starting Template</span>
-              <select id="npTemplate" class="field w-full">
-                <option value="full12">12-Week Full Conjugate</option>
-                <option value="4wk">4-Week Conjugate Wave</option>
-                <option value="blank">Blank 1-Week Starter</option>
+              <span class="text-xs text-[var(--muted-foreground)]">Split Style</span>
+              <select id="npSplitPreset" class="field w-full">
+                <option value="full12">4-Day Classic Conjugate (Pre-built)</option>
+                ${SPLIT_PRESETS.filter((p) => p.key !== "4day_conj").map((p) => `<option value="${p.key}">${esc(p.label)}</option>`).join("")}
+                <option value="blank">Blank 1-Day Starter</option>
               </select>
             </label>
             <label class="block space-y-1">
-              <span class="text-xs text-[var(--muted-foreground)]">Split</span>
-              <select id="npSplit" class="field w-full">
-                <option value="4-day">4-Day Split</option>
-                <option value="3-day">3-Day Rolling</option>
+              <span class="text-xs text-[var(--muted-foreground)]">Duration</span>
+              <select id="npWeeks" class="field w-full">
+                <option value="1">1 Week</option>
+                <option value="4">4 Weeks (1 Wave)</option>
+                <option value="8">8 Weeks (2 Waves)</option>
+                <option value="12" selected>12 Weeks (Full Cycle)</option>
               </select>
             </label>
           </div>
+          <p class="text-xs text-[var(--muted-foreground)]">You can customize every day's specific muscle groups anytime using <strong>Split Builder</strong>.</p>
           <div class="flex justify-end gap-2 pt-2">
             <button class="btn btn-secondary" id="mCancel">Cancel</button>
             <button class="btn btn-primary" id="mCreate">Create Program</button>
@@ -3211,21 +3864,40 @@ h1, h2, h3, p { margin: 0; }
       document.getElementById("mCancel").onclick = closeModal;
       document.getElementById("mCreate").onclick = () => {
         const name = (document.getElementById("npName").value || "").trim() || "New Program";
-        const tpl = document.getElementById("npTemplate").value;
-        const split = document.getElementById("npSplit").value;
-        let np = inflateDefaultProgram();
+        const presetKey = document.getElementById("npSplitPreset").value;
+        const numWeeks = Number(document.getElementById("npWeeks").value) || 4;
+        const np = inflateDefaultProgram();
         np.id = uid("prog");
         np.name = name;
-        np.split = split;
-        if (tpl === "4wk") np.weeks = np.weeks.slice(0, 4);
-        if (tpl === "blank") np.weeks = [createBlankWeek(1)];
+
+        if (presetKey === "full12") {
+          np.weeks = np.weeks.slice(0, numWeeks);
+        } else if (presetKey === "blank") {
+          np.weeks = Array.from({ length: numWeeks }, (_, i) => createBlankWeek(i + 1));
+        } else {
+          const preset = SPLIT_PRESETS.find((x) => x.key === presetKey);
+          np.split = `${preset.days.length}-day`;
+          np.weeks = Array.from({ length: numWeeks }, (_, i) => {
+            const wNum = i + 1;
+            const wkObj = {
+              id: uid("wk"), week: wNum,
+              meso: numWeeks >= 8 ? (wNum <= 4 ? "Meso 1: Foundation" : wNum <= 8 ? "Meso 2: Strength & Density" : "Meso 3: Peak & Definition") : "Custom Block",
+              lowerFocus: "Custom Split", upperFocus: preset.label, coreFocus: "Rotating",
+              meTarget: wNum % 3 === 1 ? "3–5RM @ RPE 9" : wNum % 3 === 2 ? "3RM @ RPE 9" : "1–3RM @ RPE 9.5",
+              deWave: (i % 3) + 1, condNote: preset.desc, workouts: [],
+            };
+            applySplitPresetToWeek(wkObj, preset, np, wNum);
+            return wkObj;
+          });
+        }
+
         state.programs.push(np);
         state.activeProgramId = np.id;
         state.activeWeekIdx = 0;
         state.activeWorkoutIdx = 0;
         state.activeTab = "builder";
         saveState(); closeModal(); render();
-        toast(`Created "${name}"`);
+        toast(`Created "${name}" (${numWeeks} wk${numWeeks===1?"":"s"})`);
       };
     }
 
@@ -3908,6 +4580,50 @@ h1, h2, h3, p { margin: 0; }
       });
       const wGuideBtn = document.getElementById("btnWorkoutGuide");
       if (wGuideBtn) wGuideBtn.onclick = () => showWorkoutGuideModal(activeWorkout(), activeProgram());
+
+      // Split Builder & Multi-Select Day Muscle Groups
+      const sbBtn = document.getElementById("btnSplitBuilder");
+      if (sbBtn) sbBtn.onclick = showSplitBuilderModal;
+      document.querySelectorAll("[data-toggle-day-mg]").forEach((btn) => {
+        btn.onclick = () => {
+          const day = activeWorkout();
+          if (!day) return;
+          const mk = btn.dataset.toggleDayMg;
+          const cur = new Set(inferMuscleGroupsForDay(day));
+          if (cur.has(mk)) {
+            if (cur.size <= 1) { toast("Keep at least 1 muscle group", "warn"); return; }
+            cur.delete(mk);
+          } else {
+            cur.add(mk);
+          }
+          day.muscleGroups = [...cur];
+          saveState(); render();
+        };
+      });
+      const rbdBtn = document.getElementById("btnRebuildDayMuscles");
+      if (rbdBtn) rbdBtn.onclick = () => {
+        const day = activeWorkout();
+        const wk = activeWeek();
+        const prog = activeProgram();
+        const ms = inferMuscleGroupsForDay(day);
+        const labelStr = ms.map((k) => SPLIT_MUSCLE_MAP[k]?.short || k).join(", ");
+        showConfirmModal(
+          `Rebuild "${day.name}"?`,
+          `Replaces this workout's blocks with 2 compounds + superset + giant set + finisher targeting: ${labelStr} (respecting your equipment profile).`,
+          "Rebuild Day",
+          () => {
+            const rebuilt = buildWorkoutForMuscles(ms, {
+              prog, name: day.name, focus: ms.map((k) => SPLIT_MUSCLE_MAP[k]?.label || k).join(", "),
+              type: day.type, style: day.type.startsWith("de_") ? "de" : "me",
+              weekNum: wk.week, dayIndex: state.activeWorkoutIdx + 1,
+            });
+            wk.workouts[state.activeWorkoutIdx] = rebuilt;
+            saveState(); render();
+            toast(`Rebuilt for ${labelStr}`);
+          }
+        );
+      };
+
       const gotoTailorBtn = document.getElementById("btnGotoTailor");
       if (gotoTailorBtn) gotoTailorBtn.onclick = () => { state.activeTab = "equipment"; saveState(); render(); };
 
