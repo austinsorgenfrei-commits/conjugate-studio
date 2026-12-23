@@ -802,8 +802,9 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="dup-prog" class="menu-item-btn">Duplicate Program</button>
     <button data-action="export-csv" class="menu-item-btn">Export CSV (Sheets)</button>
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
+    <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v9</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v10</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -4262,6 +4263,135 @@ h1, h2, h3, p { margin: 0; }
       document.getElementById("mConfirm").onclick = () => { closeModal(); onConfirm(); };
     }
 
+
+    // =========================================================================
+    // ACRONYMS & TERMS GLOSSARY (accessible under ⋮ menu)
+    // =========================================================================
+    const GLOSSARY_DATA = [
+      // Conjugate & Program Structure
+      { term: "ME", cat: "Conjugate", full: "Max Effort", desc: "Work up to a heavy, crisp 1–5 rep max on a rotating main lift variation (stop at RPE 9–9.5, no missed reps)." },
+      { term: "DE", cat: "Conjugate", full: "Dynamic Effort", desc: "Lift submaximal weights as fast as possible with short rests (30–60s) to build explosive power and bar speed." },
+      { term: "RE", cat: "Conjugate", full: "Repetition Effort", desc: "Hypertrophy and weak-point accessory work done for moderate-to-high reps (supersets and giant sets)." },
+      { term: "GPP", cat: "Conjugate", full: "General Physical Preparedness", desc: "Conditioning work (sleds, carries, swings, intervals) that boosts work capacity and recovery." },
+      { term: "PPL", cat: "Conjugate", full: "Push / Pull / Legs", desc: "3-day (or 6-day) split grouping pushing muscles, pulling muscles, and legs separately." },
+      { term: "Meso", cat: "Conjugate", full: "Mesocycle", desc: "A focused 4-week training block (e.g., Foundation, Strength & Density, Peak & Definition)." },
+      { term: "SS", cat: "Conjugate", full: "Superset", desc: "Two exercises performed back-to-back with minimal rest between them, then resting between rounds." },
+      { term: "C1 / C2", cat: "Conjugate", full: "Primary Compound 1 & 2", desc: "The two main multi-joint strength or speed lifts at the start of each workout." },
+      { term: "A1 / A2, B1–B3", cat: "Conjugate", full: "Superset / Giant Set Codes", desc: "Letters group paired exercises (A = Superset, B = Giant Set). Move from 1 → 2 → 3 before resting." },
+      { term: "C1* / C2*", cat: "Conjugate", full: "Optional Finisher", desc: "The asterisk (*) marks optional metabolic conditioning or extra core work—skip first if recovery dips." },
+      { term: "Anti-Ext", cat: "Conjugate", full: "Anti-Extension (Core)", desc: "Core exercises that resist arching your lower back (e.g., ab wheel, RKC plank, deadbug)." },
+      { term: "Anti-Rot", cat: "Conjugate", full: "Anti-Rotation (Core)", desc: "Core exercises that resist twisting or leaning sideways (e.g., Pallof press, suitcase carry)." },
+      { term: "Deload", cat: "Conjugate", full: "Deload Week", desc: "A planned lighter, lower-volume week to shed fatigue so you come back stronger." },
+
+      // Load, Speed & Effort Metrics
+      { term: "1RM", cat: "Load & Speed", full: "One-Rep Max", desc: "The heaviest weight you can lift for 1 clean rep. Used as the baseline for all % calculations." },
+      { term: "2RM / 3RM / 5RM", cat: "Load & Speed", full: "Rep Max (2, 3, or 5 Reps)", desc: "The heaviest weight you can lift cleanly for that exact number of reps." },
+      { term: "RPE", cat: "Load & Speed", full: "Rate of Perceived Exertion", desc: "1–10 effort scale. RPE 8 ≈ 2 reps left in the tank; RPE 9 ≈ 1 rep left; RPE 10 = max effort." },
+      { term: "VBT", cat: "Load & Speed", full: "Velocity-Based Training", desc: "Using desired bar speed (m/s) to choose loads and auto-regulate fatigue." },
+      { term: "m/s", cat: "Load & Speed", full: "Meters per Second", desc: "Upward bar speed during a rep. Faster (0.85–1.0 m/s) = explosive; slower (0.15–0.35 m/s) = heavy grind." },
+      { term: "B/C", cat: "Load & Speed", full: "Bands / Chains", desc: "Accommodating resistance that makes the lift heavier near lockout. Lowers bar-weight % on DE lifts." },
+      { term: "Str Wt", cat: "Load & Speed", full: "Straight Weight", desc: "Standard barbell plates only, with no bands or chains attached." },
+      { term: "Ratio / %v", cat: "Load & Speed", full: "Variation Ratio", desc: "Multiplier scaling a lift variation from its base 1RM (e.g., Front Squat ≈ 0.82× Back Squat)." },
+      { term: "ROM", cat: "Load & Speed", full: "Range of Motion", desc: "The full distance a joint moves cleanly during a rep (e.g., deep stretch to lockout)." },
+      { term: "Ecc.", cat: "Load & Speed", full: "Eccentric Phase", desc: "The controlled lowering part of a rep (e.g., '2–3s ecc.' = lower slowly for 2–3 seconds)." },
+      { term: "Iso", cat: "Load & Speed", full: "Isometric Hold", desc: "Holding a contraction steady without moving (e.g., 2s pause or braced plank)." },
+      { term: "Tempo (3-1-0)", cat: "Load & Speed", full: "Rep Speed Notation", desc: "Seconds for lowering - pause at bottom - lifting (0/X = drive up fast)." },
+      { term: "Epley 1RM", cat: "Load & Speed", full: "Estimated 1RM Formula", desc: "Weight × (1 + Reps ÷ 30). Auto-calculated from your logged sets in Train & Log." },
+      { term: "Zone 2", cat: "Load & Speed", full: "Zone 2 Aerobic Cardio", desc: "Easy-to-moderate steady pace where you can still speak in short sentences." },
+      { term: "Wk", cat: "Load & Speed", full: "Week", desc: "Training week number inside your program cycle." },
+
+      // Lifts & Equipment
+      { term: "BB", cat: "Lifts & Gear", full: "Barbell", desc: "Standard long Olympic bar loaded with weight plates." },
+      { term: "DB", cat: "Lifts & Gear", full: "Dumbbell", desc: "Handheld weights used individually or as a pair." },
+      { term: "KB", cat: "Lifts & Gear", full: "Kettlebell", desc: "Cast-iron ball weight with a top handle (great for swings and carries)." },
+      { term: "BW", cat: "Lifts & Gear", full: "Bodyweight", desc: "Using only your own body weight as resistance." },
+      { term: "MB", cat: "Lifts & Gear", full: "Medicine Ball", desc: "Weighted ball used for slams, throws, and core work." },
+      { term: "EZ-Bar", cat: "Lifts & Gear", full: "EZ-Curl Bar", desc: "Wavy/angled barbell that eases wrist and elbow strain on curls and skull crushers." },
+      { term: "SSB", cat: "Lifts & Gear", full: "Safety Squat Bar", desc: "Padded cambered squat bar with front handles that eases shoulder strain and challenges the upper back." },
+      { term: "TRX", cat: "Lifts & Gear", full: "Suspension Trainer", desc: "Anchored straps used for bodyweight rows, bodysaws, and core rollouts." },
+      { term: "OHP", cat: "Lifts & Gear", full: "Overhead Press", desc: "Strict press from shoulders/collarbone straight overhead." },
+      { term: "OH", cat: "Lifts & Gear", full: "Overhead", desc: "Shorthand for overhead position (e.g., OH Cable Ext = overhead cable triceps extension)." },
+      { term: "DL", cat: "Lifts & Gear", full: "Deadlift", desc: "Hip-hinge lift pulling weight from the floor (or blocks/rack) to full lockout." },
+      { term: "RDL", cat: "Lifts & Gear", full: "Romanian Deadlift", desc: "Hip-hinge lowering from the top with soft knees to deeply load hamstrings and glutes." },
+      { term: "SL", cat: "Lifts & Gear", full: "Single-Leg", desc: "Performed one leg at a time to fix side-to-side imbalances." },
+      { term: "RFESS", cat: "Lifts & Gear", full: "Rear-Foot-Elevated Split Squat", desc: "Technical name for a Bulgarian Split Squat (back foot resting on a bench)." },
+      { term: "GHR", cat: "Lifts & Gear", full: "Glute-Ham Raise", desc: "Machine exercise combining hip extension and knee flexion to hammer hamstrings and glutes." },
+      { term: "JM Press", cat: "Lifts & Gear", full: "JM Blakley Press", desc: "Hybrid close-grip bench / skull crusher designed to build massive triceps lockout strength." },
+      { term: "Ext", cat: "Lifts & Gear", full: "Extension", desc: "Straightening a joint (e.g., Leg Extension, Back Extension, Triceps Extension)." },
+      { term: "RKC", cat: "Lifts & Gear", full: "Russian Kettlebell Challenge", desc: "High-tension plank actively pulling elbows toward toes and squeezing glutes/abs hard." },
+      { term: "Y-T-W", cat: "Lifts & Gear", full: "Y-T-W Raises", desc: "Three light incline arm raises forming Y, T, and W shapes for rear delts and shoulder health." },
+      { term: "Cond", cat: "Lifts & Gear", full: "Conditioning", desc: "Metabolic or cardio-focused work aimed at work capacity and fat loss." },
+    ];
+
+    function showGlossaryModal() {
+      const cats = ["All", "Conjugate", "Load & Speed", "Lifts & Gear"];
+      let activeCat = "All";
+      let query = "";
+
+      const renderItems = () => {
+        const q = query.toLowerCase().trim();
+        const filtered = GLOSSARY_DATA.filter((item) => {
+          if (activeCat !== "All" && item.cat !== activeCat) return false;
+          if (!q) return true;
+          return (item.term + " " + item.full + " " + item.desc + " " + item.cat).toLowerCase().includes(q);
+        });
+        if (!filtered.length) {
+          return `<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">No acronyms matched "${esc(query)}".</p>`;
+        }
+        return filtered.map((item) => `
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-1.5 py-0.5 rounded font-mono text-xs font-semibold soft-badge-primary shrink-0">${esc(item.term)}</span>
+                <span class="font-semibold text-xs">${esc(item.full)}</span>
+              </div>
+              <span class="text-xs text-[var(--muted-foreground)] shrink-0">${esc(item.cat)}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${esc(item.desc)}</p>
+          </div>`).join("");
+      };
+
+      const renderCats = () => cats.map((c) => `
+        <button type="button" class="mg-chip mg-chip-sm ${activeCat === c ? "selected" : ""}" data-gl-cat="${esc(c)}">${esc(c)}</button>`).join("");
+
+      openModal(`
+        <div class="modal-shell">
+          <div class="modal-header-fixed space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-semibold text-base">Acronyms &amp; Terms Glossary</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">${GLOSSARY_DATA.length} training, speed, and equipment abbreviations used in Conjugate Studio.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-icon shrink-0" id="mClose">×</button>
+            </div>
+            <input id="glSearch" class="field w-full" placeholder="Search acronym or meaning (e.g., RPE, DE, RDL, SSB)..." />
+            <div id="glCats" class="flex flex-wrap gap-1.5">${renderCats()}</div>
+          </div>
+          <div id="glList" class="p-3.5 modal-scroll-body space-y-2 scrollbar-thin">${renderItems()}</div>
+          <div class="modal-footer-fixed flex justify-end">
+            <button type="button" class="btn btn-primary" id="mDone">Close</button>
+          </div>
+        </div>`);
+
+      const bindCats = () => {
+        document.querySelectorAll("[data-gl-cat]").forEach((btn) => {
+          btn.onclick = () => {
+            activeCat = btn.dataset.glCat;
+            document.getElementById("glCats").innerHTML = renderCats();
+            document.getElementById("glList").innerHTML = renderItems();
+            bindCats();
+          };
+        });
+      };
+      bindCats();
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("mDone").onclick = closeModal;
+      document.getElementById("glSearch").oninput = (e) => {
+        query = e.target.value;
+        document.getElementById("glList").innerHTML = renderItems();
+      };
+    }
+
     function showRenameModal() {
       const prog = activeProgram();
       openModal(`
@@ -5523,6 +5653,7 @@ h1, h2, h3, p { margin: 0; }
           toast("Program duplicated");
         } else if (act === "export-csv") exportCsv();
         else if (act === "export-json") exportJson();
+        else if (act === "glossary") showGlossaryModal();
         else if (act === "del-prog") {
           if (state.programs.length <= 1) { toast("Cannot delete your only program", "warn"); return; }
           const p = activeProgram();
