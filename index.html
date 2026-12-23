@@ -445,6 +445,62 @@ h1, h2, h3, p { margin: 0; }
   transition: background-color 0.12s ease;
 }
 .menu-item-btn:hover { background: var(--secondary); }
+
+.blk-toggle-hdr {
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: color-mix(in srgb, var(--secondary) 55%, transparent);
+  cursor: pointer;
+  border: 0;
+  color: var(--foreground);
+  transition: background-color 0.15s ease;
+}
+.blk-toggle-hdr:hover {
+  background: color-mix(in srgb, var(--secondary) 85%, transparent);
+}
+.blk-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted-foreground);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+.blk-chevron.open { transform: rotate(90deg); color: var(--primary); }
+.set-grid {
+  display: grid;
+  grid-template-columns: 2rem minmax(64px, 1fr) minmax(56px, 0.85fr) minmax(52px, 0.75fr) minmax(48px, 0.7fr) 1.75rem 1.5rem;
+  gap: 0.35rem;
+  align-items: center;
+}
+.set-row-done {
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  border-radius: 0.45rem;
+}
+.set-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3rem 0.35rem;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .set-grid {
+    grid-template-columns: 1.5rem minmax(58px, 1fr) minmax(48px, 0.8fr) minmax(44px, 0.7fr) auto 1.5rem 1.25rem;
+    gap: 0.25rem;
+  }
+  .set-input {
+    font-size: 14px !important;
+    padding: 0.3rem 0.2rem;
+  }
+}
 </style>
   <style>
     * { box-sizing: border-box; }
@@ -747,7 +803,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-csv" class="menu-item-btn">Export CSV (Sheets)</button>
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v7</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v8</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -2696,6 +2752,112 @@ h1, h2, h3, p { margin: 0; }
       const pct = getZonePct(prog, ex);
       return Math.round((base * ratio * pct) / 5) * 5;
     }
+
+    // =========================================================================
+    // PER-SET LOGGING & COLLAPSIBLE BLOCK HELPERS (v8)
+    // =========================================================================
+    function parseTargetSetsAndReps(setsReps, block) {
+      const s = String(setsReps || "").trim();
+      const sLower = s.toLowerCase();
+      // Match patterns like "10 × 2", "3-4 × 6-8", "2–3 × 12 / leg", "4x6"
+      const m = s.match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*[×x]\s*([^/,(]+)/i);
+      if (m) {
+        const count = Math.min(15, Math.max(1, parseInt(m[2] || m[1], 10) || 3));
+        const repHint = (m[3] || "").trim();
+        return { count, repHint: repHint || "reps" };
+      }
+      // "Work up to 3–5RM", "Work up to 1RM", "Test 1RM / 6×1"
+      if (sLower.includes("rm")) {
+        const rm = s.match(/(\d+(?:\s*[–-]\s*\d+)?)\s*rm/i);
+        return { count: 3, repHint: rm ? rm[1] : "1–3" };
+      }
+      // Time-based or single bout like "10 min"
+      if (sLower.includes("min") || sLower.includes("sec")) {
+        return { count: 1, repHint: s };
+      }
+      // Fallback to block.rounds
+      if (block && block.rounds) {
+        const rb = String(block.rounds).match(/(\d+)(?:\s*[–-]\s*(\d+))?/);
+        if (rb) return { count: Math.min(12, Math.max(1, parseInt(rb[2] || rb[1], 10) || 3)), repHint: "reps" };
+      }
+      return { count: 3, repHint: "reps" };
+    }
+
+    function ensureExerciseSets(ex, block) {
+      if (!Array.isArray(ex.sets) || ex.sets.length === 0) {
+        const { count } = parseTargetSetsAndReps(ex.setsReps, block);
+        ex.sets = Array.from({ length: count }, () => ({ wt: "", reps: "", rpe: "", done: !!ex.done }));
+        // Migrate any previously logged single-row values into Set 1
+        if (ex.logWt || ex.logReps || ex.logRpe) {
+          ex.sets[0].wt = ex.logWt || "";
+          ex.sets[0].reps = ex.logReps || "";
+          ex.sets[0].rpe = ex.logRpe || "";
+          if (ex.done) ex.sets.forEach((st) => { st.done = true; });
+        }
+      }
+      return ex.sets;
+    }
+
+    function syncExerciseFromSets(ex) {
+      if (!Array.isArray(ex.sets) || ex.sets.length === 0) return;
+      ex.done = ex.sets.every((s) => !!s.done);
+      // Find best set by Epley Est. 1RM, else last set with weight or reps
+      let best = null, best1RM = -1;
+      for (const s of ex.sets) {
+        const est = calcEpley1RM(s.wt, s.reps);
+        if (est !== null && est > best1RM) { best1RM = est; best = s; }
+      }
+      if (!best) {
+        for (let i = ex.sets.length - 1; i >= 0; i--) {
+          if (ex.sets[i].wt !== "" || ex.sets[i].reps !== "" || ex.sets[i].rpe !== "") { best = ex.sets[i]; break; }
+        }
+      }
+      if (best) {
+        ex.logWt = best.wt || "";
+        ex.logReps = best.reps || "";
+        ex.logRpe = best.rpe || "";
+      } else {
+        ex.logWt = ""; ex.logReps = ""; ex.logRpe = "";
+      }
+    }
+
+    function formatSetsForCsv(ex) {
+      if (!Array.isArray(ex.sets) || !ex.sets.length) return "";
+      const logged = ex.sets
+        .map((s, i) => {
+          if (s.wt === "" && s.reps === "" && s.rpe === "" && !s.done) return null;
+          const parts = [];
+          if (s.wt !== "") parts.push(`${s.wt}`);
+          if (s.reps !== "") parts.push(`x${s.reps}`);
+          if (s.rpe !== "") parts.push(`@${s.rpe}`);
+          return `S${i + 1}:${parts.join("") || (s.done ? "done" : "")}`;
+        })
+        .filter(Boolean);
+      return logged.join(" | ");
+    }
+
+    function ensureOpenBlocksMap() {
+      if (!state.openBlocks || typeof state.openBlocks !== "object") state.openBlocks = {};
+      return state.openBlocks;
+    }
+
+    function isBlockOpen(day, block, bIdx) {
+      const m = ensureOpenBlocksMap();
+      if (Object.prototype.hasOwnProperty.call(m, block.id)) return !!m[block.id];
+      // Default: only the FIRST block in a workout starts open so the page stays uncluttered!
+      return bIdx === 0;
+    }
+
+    function setCountSummary(day) {
+      let totalSets = 0, doneSets = 0;
+      day.blocks.forEach((b) => b.exercises.forEach((e) => {
+        const sets = ensureExerciseSets(e, b);
+        totalSets += sets.length;
+        doneSets += sets.filter((s) => s.done).length;
+      }));
+      return { totalSets, doneSets, pct: totalSets ? Math.round((doneSets / totalSets) * 100) : 0 };
+    }
+
     function calcEpley1RM(wt, reps) {
       const w = parseFloat(wt), r = parseFloat(reps);
       if (!isFinite(w) || !isFinite(r) || w <= 0 || r <= 0) return null;
@@ -3173,6 +3335,8 @@ h1, h2, h3, p { margin: 0; }
       }
 
       const pr = workoutProgress(day);
+      const setSum = setCountSummary(day);
+      const allOpen = day.blocks.length > 0 && day.blocks.every((b, bi) => isBlockOpen(day, b, bi));
       const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
       let ssCounter = 0;
 
@@ -3184,63 +3348,123 @@ h1, h2, h3, p { margin: 0; }
           ssCounter++;
         }
 
-        const rows = block.exercises.map((ex, eIdx) => {
+        const isOpen = isBlockOpen(day, block, bIdx);
+        let blkTotalSets = 0, blkDoneSets = 0;
+        block.exercises.forEach((ex) => {
+          const st = ensureExerciseSets(ex, block);
+          blkTotalSets += st.length;
+          blkDoneSets += st.filter((s) => s.done).length;
+        });
+        const blkPct = blkTotalSets ? Math.round((blkDoneSets / blkTotalSets) * 100) : 0;
+        const blkDoneEx = block.exercises.filter((e) => e.done).length;
+
+        const exNamesPreview = block.exercises.map((e) => e.name).join(" · ");
+
+        const bodyHtml = !isOpen ? "" : block.exercises.map((ex, eIdx) => {
           const code = blockExerciseCode(block, eIdx, ssLetter);
           const recWt = calcRecWeight(prog, ex);
           const pct = Math.round(getZonePct(prog, ex) * 100);
-          const est1RM = calcEpley1RM(ex.logWt, ex.logReps);
           const z = getZone(prog, ex.zone);
+          const sets = ensureExerciseSets(ex, block);
+          const { repHint } = parseTargetSetsAndReps(ex.setsReps, block);
+          const best1RM = calcEpley1RM(ex.logWt, ex.logReps);
+          const doneInEx = sets.filter((s) => s.done).length;
+
+          const setRows = sets.map((s, sIdx) => {
+            const s1RM = calcEpley1RM(s.wt, s.reps);
+            return `
+              <div class="set-grid px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
+                <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">${sIdx + 1}</span>
+                <input type="number" inputmode="decimal" class="field set-input font-mono tabular-nums" placeholder="${recWt !== null ? recWt : "lbs"}" data-set-field="${bIdx}:${eIdx}:${sIdx}:wt" value="${esc(s.wt)}" />
+                <input type="text" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${esc(repHint)}" data-set-field="${bIdx}:${eIdx}:${sIdx}:reps" value="${esc(s.reps)}" />
+                <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
+                <span class="text-xs font-mono tabular-nums text-center text-[var(--muted-foreground)]" data-set-1rm="${bIdx}:${eIdx}:${sIdx}">${s1RM ? s1RM : "—"}</span>
+                <div class="flex justify-center">
+                  <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete set ${sIdx + 1}" />
+                </div>
+                <div class="flex justify-center">
+                  ${sets.length > 1 ? `<button type="button" class="btn btn-ghost btn-icon text-xs" style="color:var(--muted-foreground);width:1.4rem;height:1.4rem;padding:0" data-del-set="${bIdx}:${eIdx}:${sIdx}" title="Remove set">×</button>` : ""}
+                </div>
+              </div>`;
+          }).join("");
 
           return `
-            <div class="px-3 py-2.5 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center gap-2.5 ${ex.done ? "done-row" : ""}">
-              <div class="flex items-start gap-2.5 flex-1 min-w-0">
-                <input type="checkbox" class="mt-0.5 w-4 h-4 accent-[var(--success)] shrink-0 cursor-pointer" data-log-done="${bIdx}:${eIdx}" ${ex.done ? "checked" : ""} />
-                <div class="min-w-0 flex-1">
+            <div class="px-3 py-3 border-t border-[var(--border)] space-y-2.5 ${ex.done ? "done-row" : ""}">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <input type="checkbox" class="mt-1 w-4 h-4 accent-[var(--success)] shrink-0 cursor-pointer" data-log-done="${bIdx}:${eIdx}" ${ex.done ? "checked" : ""} title="Mark all sets done" />
+                <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bt.badge}">${code}</span>
-                    <span class="font-medium text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
+                    <span class="font-semibold text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
                     <span class="text-xs text-[var(--muted-foreground)]">· ${esc(ex.setsReps)}</span>
-                    <button class="swap-btn" data-swap-ex="${bIdx}:${eIdx}" title="Swap for a similar exercise">⇄ Swap</button>
-                    <button class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form diagram, cues & tutorial">How-to</button>
-                    <a class="howto-btn" href="${getHowTo(ex.name, ex.tag).ytUrl}" target="_blank" rel="noopener noreferrer" title="Open video demonstration" onclick="event.stopPropagation()">▶ Video</a>
+                    <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">(${doneInEx}/${sets.length})</span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-xs text-[var(--muted-foreground)]">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted-foreground)]">
                     <span>Rest: ${esc(ex.rest || "—")}</span>
                     ${ex.useCalc ? `
                       <span class="soft-badge-success px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums">Target ${recWt} lbs (${pct}%)</span>
                       <span class="soft-badge-primary px-1.5 py-0.5 rounded">${esc(z.velocity)} m/s</span>
-                      <button class="text-[var(--primary)] underline underline-offset-2 cursor-pointer" data-use-rec="${bIdx}:${eIdx}:${recWt}">Use</button>
                     ` : `
                       <span>${esc(ex.tempo || "")}</span>
                       ${ex.notes ? `<span>· ${esc(ex.notes)}</span>` : ""}
                     `}
+                    ${best1RM ? `<span class="font-mono tabular-nums text-[var(--foreground)]">· Best 1RM: <strong>${best1RM}</strong></span>` : ""}
                     ${ex.deviated ? `<span class="dev-badge">⚠ Deviation (${esc(ex.deviationReason || "acknowledged")})</span>` : ""}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <button type="button" class="swap-btn" data-swap-ex="${bIdx}:${eIdx}" title="Swap for a similar exercise">⇄ Swap</button>
+                    <button type="button" class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form diagram, cues & tutorial">How-to</button>
+                    <a class="howto-btn" href="${getHowTo(ex.name, ex.tag).ytUrl}" target="_blank" rel="noopener noreferrer" title="Open video demonstration" onclick="event.stopPropagation()">▶ Video</a>
+                    ${ex.useCalc && recWt !== null ? `<button type="button" class="btn btn-secondary text-xs" style="padding:0.18rem 0.5rem" data-use-rec="${bIdx}:${eIdx}:${recWt}">Fill ${recWt} lbs</button>` : ""}
                   </div>
                 </div>
               </div>
 
-              <div class="flex items-center gap-1.5 pl-6 sm:pl-0 shrink-0 flex-wrap sm:flex-nowrap">
-                <input type="number" class="field w-20 font-mono tabular-nums" placeholder="lbs" data-log-field="${bIdx}:${eIdx}:logWt" value="${esc(ex.logWt)}" />
-                <input type="number" class="field w-16 font-mono tabular-nums" placeholder="reps" data-log-field="${bIdx}:${eIdx}:logReps" value="${esc(ex.logReps)}" />
-                <input type="number" step="0.5" min="5" max="10" class="field w-14 font-mono tabular-nums" placeholder="RPE" data-log-field="${bIdx}:${eIdx}:logRpe" value="${esc(ex.logRpe)}" />
-                <span class="w-20 text-right text-xs font-mono tabular-nums text-[var(--muted-foreground)]" title="Estimated 1RM (Epley)">
-                  ${est1RM ? `1RM: <strong class="text-[var(--foreground)]">${est1RM}</strong>` : ""}
-                </span>
+              <!-- Per-Set Log Table -->
+              <div class="pl-0 sm:pl-6 space-y-1">
+                <div class="set-grid px-1.5 pb-0.5 text-xs text-[var(--muted-foreground)] font-medium">
+                  <span class="text-center">Set</span>
+                  <span class="text-center">Weight</span>
+                  <span class="text-center">Reps</span>
+                  <span class="text-center">RPE</span>
+                  <span class="text-center">1RM</span>
+                  <span class="text-center">✓</span>
+                  <span></span>
+                </div>
+                <div class="space-y-1">${setRows}</div>
+                <div class="flex flex-wrap items-center gap-2 pt-1.5">
+                  <button type="button" class="btn btn-secondary text-xs" style="padding:0.25rem 0.55rem" data-add-set="${bIdx}:${eIdx}">+ Add Set</button>
+                  ${sets.length > 1 ? `<button type="button" class="btn btn-ghost text-xs" style="padding:0.25rem 0.5rem" data-copy-set1="${bIdx}:${eIdx}" title="Copy Set 1 weight & reps down to remaining sets">Copy Set 1 ↓</button>` : ""}
+                </div>
               </div>
             </div>`;
         }).join("");
 
         return `
           <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
-            <div class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2" style="background:color-mix(in srgb, var(--secondary) 55%, transparent)">
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-sm">${esc(block.label)}</span>
-                ${block.rounds ? `<span class="text-xs text-[var(--muted-foreground)]">${esc(block.rounds)}</span>` : ""}
-                ${block.restBetween ? `<span class="text-xs text-[var(--muted-foreground)]">· ${esc(block.restBetween)} between rounds</span>` : ""}
+            <button type="button" class="blk-toggle-hdr" data-toggle-block="${esc(block.id)}" aria-expanded="${isOpen}">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="blk-chevron ${isOpen ? "open" : ""}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+                <div class="min-w-0 text-left">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span class="font-semibold text-sm">${esc(block.label)}</span>
+                    ${block.rounds ? `<span class="text-xs text-[var(--muted-foreground)]">${esc(block.rounds)}</span>` : ""}
+                    ${block.restBetween ? `<span class="text-xs text-[var(--muted-foreground)]">· ${esc(block.restBetween)} rest</span>` : ""}
+                  </div>
+                  ${!isOpen ? `<div class="text-xs text-[var(--muted-foreground)] line-clamp-1">${esc(exNamesPreview)}</div>` : ""}
+                </div>
               </div>
-              <span class="text-xs text-[var(--muted-foreground)]">${block.exercises.filter((e) => e.done).length}/${block.exercises.length} done</span>
-            </div>
-            ${rows}
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="w-14 h-1.5 rounded-full bg-[var(--background)] overflow-hidden hidden sm:block">
+                  <span class="block h-full bg-[var(--success)] transition-all duration-300" style="width:${blkPct}%"></span>
+                </span>
+                <span class="text-xs font-mono tabular-nums font-semibold ${blkDoneSets===blkTotalSets && blkTotalSets>0 ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}">${blkDoneSets}/${blkTotalSets} sets</span>
+                <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">(${blkDoneEx}/${block.exercises.length})</span>
+              </div>
+            </button>
+            ${bodyHtml}
           </article>`;
       }).join("");
 
@@ -3253,17 +3477,18 @@ h1, h2, h3, p { margin: 0; }
               <h2 class="font-semibold text-base">${esc(day.name)}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">${esc(day.focus)}</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-mono tabular-nums font-semibold">${pr.done}/${pr.total} (${pr.pct}%)</span>
-              <button id="btnWorkoutGuide" class="howto-btn" style="padding:0.35rem 0.65rem">How-To &amp; Warm-Up</button>
-              <button id="btnCheckAllDay" class="btn btn-secondary">${pr.done === pr.total && pr.total > 0 ? "Uncheck All" : "Complete All"}</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-mono tabular-nums font-semibold mr-1">${setSum.doneSets}/${setSum.totalSets} sets (${setSum.pct}%)</span>
+              <button type="button" id="btnToggleAllBlocks" class="btn btn-secondary">${allOpen ? "Collapse All" : "Expand All"}</button>
+              <button type="button" id="btnWorkoutGuide" class="howto-btn" style="padding:0.35rem 0.65rem">How-To &amp; Warm-Up</button>
+              <button type="button" id="btnCheckAllDay" class="btn btn-secondary">${pr.done === pr.total && pr.total > 0 ? "Uncheck All" : "Complete All"}</button>
             </div>
           </div>
           <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
-            <div class="h-full bg-[var(--success)] transition-all duration-300" style="width:${pr.pct}%"></div>
+            <div class="h-full bg-[var(--success)] transition-all duration-300" style="width:${setSum.pct}%"></div>
           </div>
         </section>
-        <section class="space-y-3">${blocksHtml}</section>`;
+        <section class="space-y-2.5">${blocksHtml}</section>`;
     }
 
     // =========================================================================
@@ -4013,7 +4238,7 @@ h1, h2, h3, p { margin: 0; }
         const s = String(v ?? "");
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
-      const lines = [["Week", "Lower Focus", "Upper Focus", "Core Focus", "Workout", "Block", "Exercise", "Tag", "Sets x Reps", "Desired Bar Speed", "Rec Weight (lbs)", "Rest", "Logged Weight", "Logged Reps", "Logged RPE", "Done"].join(",")];
+      const lines = [["Week", "Lower Focus", "Upper Focus", "Core Focus", "Workout", "Block", "Exercise", "Tag", "Sets x Reps", "Desired Bar Speed", "Rec Weight (lbs)", "Rest", "Logged Weight", "Logged Reps", "Logged RPE", "Sets Logged", "Done"].join(",")];
       prog.weeks.forEach((w) => {
         w.workouts.forEach((d) => {
           d.blocks.forEach((b) => {
@@ -4023,7 +4248,7 @@ h1, h2, h3, p { margin: 0; }
               lines.push([
                 w.week, w.lowerFocus, w.upperFocus, w.coreFocus, d.name, b.label,
                 e.name, e.tag, e.setsReps, speedLbl, rec ?? "", e.rest,
-                e.logWt, e.logReps, e.logRpe, e.done ? "TRUE" : "FALSE",
+                e.logWt, e.logReps, e.logRpe, formatSetsForCsv(e), e.done ? "TRUE" : "FALSE",
               ].map(csvCell).join(","));
             });
           });
@@ -4754,7 +4979,7 @@ h1, h2, h3, p { margin: 0; }
           d.id = uid("day");
           d.blocks.forEach((b) => {
             b.id = uid("blk");
-            b.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; e.logWt = ""; e.logReps = ""; e.logRpe = ""; });
+            b.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; delete e.sets; e.logWt = ""; e.logReps = ""; e.logRpe = ""; });
           });
         });
         p.weeks.push(copy);
@@ -4822,7 +5047,7 @@ h1, h2, h3, p { margin: 0; }
         const copy = deepClone(activeWorkout());
         copy.id = uid("day");
         copy.name = `${copy.name} (Copy)`;
-        copy.blocks.forEach((b) => { b.id = uid("blk"); b.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; }); });
+        copy.blocks.forEach((b) => { b.id = uid("blk"); b.exercises.forEach((e) => { e.id = uid("ex"); e.done = false; delete e.sets; e.logWt = ""; e.logReps = ""; e.logRpe = ""; }); });
         wk.workouts.push(copy);
         state.activeWorkoutIdx = wk.workouts.length - 1;
         saveState(); render();
@@ -4977,42 +5202,138 @@ h1, h2, h3, p { margin: 0; }
       const tToggle = document.getElementById("timerToggleBtn");
       if (tToggle) tToggle.onclick = toggleTimer;
 
+      // Collapsible Block Accordion toggle
+      document.querySelectorAll("[data-toggle-block]").forEach((btn) => {
+        btn.onclick = () => {
+          const bid = btn.dataset.toggleBlock;
+          const d = activeWorkout();
+          const bIdx = d.blocks.findIndex((b) => b.id === bid);
+          const cur = bIdx >= 0 ? isBlockOpen(d, d.blocks[bIdx], bIdx) : false;
+          ensureOpenBlocksMap()[bid] = !cur;
+          saveState(); render();
+        };
+      });
+      const togAllBtn = document.getElementById("btnToggleAllBlocks");
+      if (togAllBtn) togAllBtn.onclick = () => {
+        const d = activeWorkout();
+        const m = ensureOpenBlocksMap();
+        const allOpen = d.blocks.length > 0 && d.blocks.every((b, bi) => isBlockOpen(d, b, bi));
+        d.blocks.forEach((b) => { m[b.id] = !allOpen; });
+        saveState(); render();
+      };
+
+      // Exercise-level checkbox (checks/unchecks all sets in that exercise)
       document.querySelectorAll("[data-log-done]").forEach((chk) => {
         chk.onchange = () => {
           const [bi, ei] = chk.dataset.logDone.split(":").map(Number);
-          activeWorkout().blocks[bi].exercises[ei].done = chk.checked;
+          const blk = activeWorkout().blocks[bi];
+          const ex = blk.exercises[ei];
+          const sets = ensureExerciseSets(ex, blk);
+          ex.done = chk.checked;
+          sets.forEach((s) => { s.done = chk.checked; });
+          syncExerciseFromSets(ex);
           saveState(); render();
         };
       });
-      document.querySelectorAll("[data-log-field]").forEach((inp) => {
+
+      // Individual set inputs (live-update 1RM without losing focus!)
+      document.querySelectorAll("[data-set-field]").forEach((inp) => {
         inp.oninput = () => {
-          const [bi, ei, f] = inp.dataset.logField.split(":");
-          activeWorkout().blocks[Number(bi)].exercises[Number(ei)][f] = inp.value;
+          const [bi, ei, si, f] = inp.dataset.setField.split(":");
+          const blk = activeWorkout().blocks[Number(bi)];
+          const ex = blk.exercises[Number(ei)];
+          const sets = ensureExerciseSets(ex, blk);
+          sets[Number(si)][f] = inp.value;
+          syncExerciseFromSets(ex);
           saveState();
-          // Live update Est 1RM right beside input without losing focus
-          const row = inp.closest("div.flex.items-center");
-          if (row) {
-            const ex = activeWorkout().blocks[Number(bi)].exercises[Number(ei)];
-            const span = row.querySelector("span[title]");
-            const est = calcEpley1RM(ex.logWt, ex.logReps);
-            if (span) span.innerHTML = est ? `1RM: <strong class="text-[var(--foreground)]">${est}</strong>` : "";
-          }
+          const span = document.querySelector(`[data-set-1rm="${bi}:${ei}:${si}"]`);
+          const est = calcEpley1RM(sets[Number(si)].wt, sets[Number(si)].reps);
+          if (span) span.textContent = est ? String(est) : "—";
         };
       });
+
+      // Individual set checkbox
+      document.querySelectorAll("[data-set-done]").forEach((chk) => {
+        chk.onchange = () => {
+          const [bi, ei, si] = chk.dataset.setDone.split(":").map(Number);
+          const blk = activeWorkout().blocks[bi];
+          const ex = blk.exercises[ei];
+          const sets = ensureExerciseSets(ex, blk);
+          sets[si].done = chk.checked;
+          syncExerciseFromSets(ex);
+          saveState(); render();
+        };
+      });
+
+      // Add / Remove individual sets
+      document.querySelectorAll("[data-add-set]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei] = btn.dataset.addSet.split(":").map(Number);
+          const blk = activeWorkout().blocks[bi];
+          const ex = blk.exercises[ei];
+          const sets = ensureExerciseSets(ex, blk);
+          const last = sets[sets.length - 1] || { wt: "", reps: "", rpe: "" };
+          sets.push({ wt: last.wt || "", reps: last.reps || "", rpe: "", done: false });
+          syncExerciseFromSets(ex);
+          saveState(); render();
+        };
+      });
+      document.querySelectorAll("[data-del-set]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei, si] = btn.dataset.delSet.split(":").map(Number);
+          const blk = activeWorkout().blocks[bi];
+          const ex = blk.exercises[ei];
+          const sets = ensureExerciseSets(ex, blk);
+          if (sets.length <= 1) return;
+          sets.splice(si, 1);
+          syncExerciseFromSets(ex);
+          saveState(); render();
+        };
+      });
+
+      // Copy Set 1 weight & reps down to remaining sets
+      document.querySelectorAll("[data-copy-set1]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei] = btn.dataset.copySet1.split(":").map(Number);
+          const blk = activeWorkout().blocks[bi];
+          const ex = blk.exercises[ei];
+          const sets = ensureExerciseSets(ex, blk);
+          const s0 = sets[0];
+          if (!s0.wt && !s0.reps) { toast("Enter Set 1 weight or reps first", "warn"); return; }
+          for (let i = 1; i < sets.length; i++) {
+            if (s0.wt !== "") sets[i].wt = s0.wt;
+            if (s0.reps !== "") sets[i].reps = s0.reps;
+          }
+          syncExerciseFromSets(ex);
+          saveState(); render();
+          toast("Copied Set 1 to all sets");
+        };
+      });
+
+      // Fill recommended target weight across all sets
       document.querySelectorAll("[data-use-rec]").forEach((btn) => {
         btn.onclick = () => {
           const [bi, ei, wt] = btn.dataset.useRec.split(":");
-          activeWorkout().blocks[Number(bi)].exercises[Number(ei)].logWt = wt;
+          const blk = activeWorkout().blocks[Number(bi)];
+          const ex = blk.exercises[Number(ei)];
+          const sets = ensureExerciseSets(ex, blk);
+          sets.forEach((s) => { s.wt = wt; });
+          syncExerciseFromSets(ex);
           saveState(); render();
-          toast(`Set ${wt} lbs`);
+          toast(`Filled all ${sets.length} sets with ${wt} lbs`);
         };
       });
+
       const chkAll = document.getElementById("btnCheckAllDay");
       if (chkAll) chkAll.onclick = () => {
         const d = activeWorkout();
         const pr = workoutProgress(d);
         const target = !(pr.done === pr.total && pr.total > 0);
-        d.blocks.forEach((b) => b.exercises.forEach((e) => { e.done = target; }));
+        d.blocks.forEach((b) => b.exercises.forEach((e) => {
+          const sets = ensureExerciseSets(e, b);
+          sets.forEach((s) => { s.done = target; });
+          syncExerciseFromSets(e);
+        }));
         saveState(); render();
       };
 
