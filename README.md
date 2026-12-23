@@ -1,6 +1,8 @@
-# Conjugate Studio
+# Conjugate Studio (v1.0)
 
 A lightweight, **offline-first Progressive Web App (PWA)** for building, customizing, and logging Conjugate Method workouts with live **1RM + Bar Speed (VBT)** baseline weight calculations.
+
+**Live App:** https://austinsorgenfrei-commits.github.io/conjugate-studio/
 
 ## Install on Your Phone
 1. Open the app URL in **Safari (iPhone)** or **Chrome (Android)**.
@@ -9,12 +11,13 @@ A lightweight, **offline-first Progressive Web App (PWA)** for building, customi
 
 It launches full-screen and works **100% offline** in gyms with poor signal.
 
-## Features
-- Pre-loaded with a **12-week rotating Conjugate Hypertrophy & Conditioning** program (2 primary compounds + superset + giant set + optional finisher per workout).
-- **Add, reorder, duplicate, or remove** weeks, workouts, compounds, supersets, giant sets, finishers, and exercises.
-- Live **1RM + Desired Bar Speed (VBT)** calculator with straight-weight and bands/chains toggle.
-- Built-in **gym rest timer** (`30s`–`3m`), checklists, and Epley Estimated 1RM logger.
-- **Export CSV** (Google Sheets-ready) and **Export / Import JSON** backups.
+## Features (v1.0)
+- **12-Week Conjugate Program + Custom Split Builder:** Pre-loaded with 2 primary compounds + superset + giant set + optional finisher per workout, **Reverse Hyper** as a lower-body staple, multi-select granular muscle groups, and 6 split presets (5-Day, PPL, Arnold, Upper/Lower, PPL + Arms, 4-Day Conjugate).
+- **Per-Set Workout Logger (`Train & Log`):** Collapsible block accordions, individual set logging (`Weight`, `Reps`, `RPE`, live Epley `1RM`), **"Last Time"** reference & one-tap fill, live **`★ PR!`** detection with one-tap **Update 1RM**, session **Readiness** & **Notes**, and **Screen Wake Lock**.
+- **Inline Pop-Up Rest Timer & Custom Alerts (`Settings`):** Timer pops up right beneath the exercise initiating it (auto-starts on set check-off or manually via `Timer`), with `+15s`, `Pause/Resume`, and 6 offline Web Audio notifier styles (`Subtle Chime`, `Double Beep`, `Gym Bell`, `Long Alarm`, `Vibrate Only`, `Visual Only`), volume, repeat pattern, and vibration controls.
+- **Equipment Auto-Tailor & Dynamic Exercise Bank:** Includes **Plate-Loaded Machines (Hammer Strength)** presses & pulls, **Reverse Hyper**, **Custom Equipment Manager**, joint-friendly filters, preferred lift anchors, reusable/default gym profile across programs, **`★ Favorite` / `⊘ Hide`** toggles, scoped **`Update w/ Equip`** buttons (whole program / week / day / block in Builder; day-only in Log) with auto-restore, and guarded **`⇄ Swap`** modal with deviation acknowledgment.
+- **How-To Form Guides & Acronyms Glossary:** Offline form cues, Start → Finish SVG movement diagrams, video/photo links, and a searchable 50-term **Glossary** under **⋮**.
+- **Progress Charts, Units, Undo & Sharing:** Offline SVG **Weekly Sets Completed** & **Estimated 1RM Trends** charts, **PR Log** table, **`lbs ↔ kg`** toggle, 5.5s **Undo** toast on deletions, **CSV** (Google Sheets-ready), **JSON Backup/Import**, and compressed **Share Program Link** URLs (personal logs stripped).
 
 ## Privacy
-All programs, 1RMs, and workout logs are stored **locally on your device** in `localStorage`. Nothing is sent to any server.
+All programs, 1RMs, equipment profiles, and workout logs are stored **locally on your device** in `localStorage`. Nothing is sent to any server.
