@@ -804,7 +804,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v12</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v13</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -912,6 +912,9 @@ h1, h2, h3, p { margin: 0; }
       { keys: ["hamstring curl", "leg curl", "glute-ham", "nordic"], title: "Hamstring Curl / GHR", query: "seated hamstring curl form tutorial",
         cues: ["Lock hips firmly into the pad/seat so your pelvis doesn't lift.", "Curl smoothly to full contraction, pause 1 second, then control a 2–3s negative.", "Keep ankles slightly dorsiflexed (toes pulled toward shins) for strong recruitment."],
         mistake: "Throwing hips forward or dropping the weight stack quickly." },
+      { keys: ["reverse hyper"], title: "Reverse Hyper (Conjugate Staple)", query: "westside reverse hyper proper form tutorial",
+        cues: ["Lock hips flat on the pad and grip handles firmly so your upper torso stays motionless.", "Drive glutes and hamstrings to swing legs up to parallel — avoid hyperextending past straight.", "Let the pendulum swing slightly forward underneath to decompress the lower back each rep."],
+        mistake: "Violently jerking the lower back past horizontal instead of finishing with glutes." },
       { keys: ["back extension", "pull-through"], title: "45° Back Ext / Pull-Through", query: "45 degree back extension glute hamstring form",
         cues: ["Pivot cleanly at the hip joint (hinge), not by whipping your spine.", "Round upper back slightly if targeting glutes/hams; neutral back for erectors.", "Finish at a straight torso line — avoid swinging past horizontal."],
         mistake: "Hyperextending the low back at the top of every rep." },
@@ -1039,7 +1042,7 @@ h1, h2, h3, p { margin: 0; }
       if (n.includes("box squat") || n.includes("back squat") || n.includes("front squat") || n.includes("pause squat") || n.includes("hack squat") || n.includes("goblet") || n.includes("belt squat") || n.includes("sissy") || n.includes("spanish")) return "squat";
       if (n.includes("bulgarian") || n.includes("lunge") || n.includes("step-up") || n.includes("split squat") || n.includes("curtsy") || n.includes("skater")) return "lunge";
       if (n.includes("hip thrust") || n.includes("glute bridge") || n.includes("kas glute")) return "thrust";
-      if (n.includes("deadlift") || n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back extension") || n.includes("block pull") || n.includes("rack pull") || n.includes("pull-through")) return "hinge";
+      if (n.includes("deadlift") || n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back extension") || n.includes("reverse hyper") || n.includes("block pull") || n.includes("rack pull") || n.includes("pull-through")) return "hinge";
       if (n.includes("swing") || n.includes("clean")) return "swing";
       if (n.includes("overhead press") || n.includes("ohp") || n.includes("shoulder press") || n.includes("jammer") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("thruster")) return "press_vert";
       if (n.includes("bench") || n.includes("chest press") || n.includes("incline press") || n.includes("decline press") || n.includes("wide chest") || n.includes("converging chest") || n.includes("super incline") || n.includes("floor press") || n.includes("board press") || n.includes("pin press") || n.includes("push-up") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("dip")) return "press_horiz";
@@ -1290,6 +1293,7 @@ h1, h2, h3, p { margin: 0; }
       { key: "cables",    label: "Cable Machine / Pulley", desc: "Pulldowns, flies, Pallof, pushdowns" },
       { key: "machines",     label: "Gym Machines (Selectorized / Lower)", desc: "Leg press, hack, curls, leg ext, pec deck" },
       { key: "plate_loaded", label: "Plate-Loaded Machines (Hammer Strength)", desc: "Iso-lateral chest/incline/decline/shoulder press, high/low/DY row, pulldown, T-bar" },
+      { key: "reverse_hyper", label: "Reverse Hyper", desc: "Conjugate posterior chain staple & low-back decompression" },
       { key: "bands",     label: "Bands / Chains",         desc: "DE tension, pull-aparts, home work" },
       { key: "pullup",    label: "Pull-Up / Dip Station",  desc: "Pull-ups, chin-ups, dips, hanging abs" },
       { key: "kettlebell",label: "Kettlebells",            desc: "Swings, carries, goblet squats" },
@@ -1306,6 +1310,7 @@ h1, h2, h3, p { margin: 0; }
       cables: "cables",
       machines: "machines",
       plate_loaded: "plate-loaded",
+      reverse_hyper: "reverse hyper",
       bands: "bands",
       pullup: "pull-up station",
       kettlebell: "kettlebell",
@@ -1316,6 +1321,18 @@ h1, h2, h3, p { margin: 0; }
       core_gear: "core gear",
     };
     const equipShortLabel = (k) => EQUIP_SHORT_LABELS[k] || k;
+
+    function effectiveEquipSet(prog) {
+      const s = new Set(prog && Array.isArray(prog.equipment) ? prog.equipment : []);
+      const custom = (prog && Array.isArray(prog.customEquipment)) ? prog.customEquipment : [];
+      custom.forEach((c) => {
+        if (c.enabled === false || !c.name) return;
+        const cl = c.name.toLowerCase();
+        if (cl.includes("reverse hyper")) s.add("reverse_hyper");
+        if (cl.includes("hammer strength") || cl.includes("plate-loaded") || cl.includes("plate loaded") || cl.includes("iso-lateral")) s.add("plate_loaded");
+      });
+      return s;
+    }
 
     const ALL_EQUIP_KEYS = EQUIPMENT_META.map((e) => e.key);
     const GYM_PRESETS = [
@@ -1405,7 +1422,7 @@ h1, h2, h3, p { margin: 0; }
       if (t.includes("ohp peak")) return "ohp";
 
       // Conditioning / Mobility / Flush (before "walk" or "press" catches them)
-      if (n.includes("clean & press") || n.includes("kb clean") && t.includes("cond") || n.includes("sled") || n.includes("prowler") || n.includes("swing") || n.includes("bike") || n.includes("rower") || n.includes("row erg") || n.includes("skierg") || n.includes("battle rope") || n.includes("rope") && !n.includes("pushdown") && !n.includes("crunch") && !n.includes("ext") && !n.includes("curl") || n.includes("burpee") || n.includes("slam") || n.includes("mountain climber") || n.includes("thruster") || n.includes("shadowbox") || n.includes("jump rope") || n.includes("box jump") || n.includes("broad jump") || n.includes("jump squat") || n.includes("split-squat jump") || n.includes("treadmill walk") || n.includes("zone 2") || n.includes("incline walk") || n.includes("90/90") || n.includes("couch stretch") || n.includes("mobility") || n.includes("complex")) return "cond";
+      if (n.includes("clean & press") || n.includes("kb clean") && t.includes("cond") || n.includes("sled") || n.includes("prowler") || (n.includes("swing") && !n.includes("reverse hyper")) || n.includes("bike") || n.includes("rower") || n.includes("row erg") || n.includes("skierg") || n.includes("battle rope") || n.includes("rope") && !n.includes("pushdown") && !n.includes("crunch") && !n.includes("ext") && !n.includes("curl") || n.includes("burpee") || n.includes("slam") || n.includes("mountain climber") || n.includes("thruster") || n.includes("shadowbox") || n.includes("jump rope") || n.includes("box jump") || n.includes("broad jump") || n.includes("jump squat") || n.includes("split-squat jump") || n.includes("treadmill walk") || n.includes("zone 2") || n.includes("incline walk") || n.includes("90/90") || n.includes("couch stretch") || n.includes("mobility") || n.includes("complex")) return "cond";
 
       // Core (check before "walk"/"hold"/"row" fallthroughs)
       if (n.includes("carry") || n.includes("march") || n.includes("waiter") || n.includes("farmer") || n.includes("rack walk") || n.includes("kb walk") || t.includes("carry")) return "core_carry";
@@ -1467,6 +1484,7 @@ h1, h2, h3, p { margin: 0; }
     function detectReqs(name) {
       const n = (name || "").toLowerCase();
       const reqs = new Set();
+      if (n.includes("reverse hyper")) reqs.add("reverse_hyper");
       const isPlateLoaded = n.includes("plate-loaded") || n.includes("plate loaded") || n.includes("hammer strength") || n.includes("iso-lateral") || n.includes("iso lateral") || n.includes("dy row") || n.includes("super incline") || n.includes("converging chest") || n.includes("jammer") || n.includes("chest-supported t-bar") || n.includes("t-bar row") || n.includes("leverage");
       if (isPlateLoaded) reqs.add("plate_loaded");
       if (n.includes("ssb") || n.includes("safety bar") || n.includes("cambered") || n.includes("trap bar") || n.includes("swiss bar") || n.includes("board") || n.includes("slingshot")) reqs.add("specialty");
@@ -1566,6 +1584,7 @@ h1, h2, h3, p { margin: 0; }
       ],
       hinge_acc: [
         { name: "Barbell Romanian Deadlift (RDL)", reqs: ["barbell"], knee: true, back: true },
+        { name: "Reverse Hyper (Heavy Swings)", reqs: ["reverse_hyper"], knee: true, back: true },
         { name: "DB Romanian Deadlift", reqs: ["dumbbells"], knee: true, back: true },
         { name: "KB Single-Leg RDL", reqs: ["kettlebell"], knee: true, back: true },
         { name: "Banded Good Morning / Pull-Through", reqs: ["bands"], knee: true, back: true },
@@ -1579,6 +1598,7 @@ h1, h2, h3, p { margin: 0; }
       ],
       glute_acc: [
         { name: "Barbell Hip Thrust", reqs: ["barbell", "box"], knee: true, back: true },
+        { name: "Reverse Hyper (Strict Pause)", reqs: ["reverse_hyper"], knee: true, back: true },
         { name: "DB Hip Thrust / Glute Bridge", reqs: ["dumbbells"], knee: true, back: true },
         { name: "Banded Glute Bridge (2s hold)", reqs: ["bands"], knee: true, back: true },
         { name: "Single-Leg Glute Bridge (BW)", reqs: [], knee: true, back: true },
@@ -1744,7 +1764,7 @@ h1, h2, h3, p { margin: 0; }
 
     function computeTailorPlan(prog, scope = "all", opts = {}) {
       ensureProfile(prog);
-      const equipSet = new Set(prog.equipment);
+      const equipSet = effectiveEquipSet(prog);
       const customOwned = (prog.customEquipment || []).filter((c) => c.enabled !== false);
       const jf = prog.jointFilters;
       const pl = prog.preferredLifts;
@@ -1920,7 +1940,7 @@ h1, h2, h3, p { margin: 0; }
 
     function getEquipmentStatus(name, prog) {
       ensureProfile(prog);
-      const eqSet = new Set(prog.equipment);
+      const eqSet = effectiveEquipSet(prog);
       const customOwned = (prog.customEquipment || []).filter((c) => c.enabled !== false);
       const nLower = (name || "").toLowerCase();
       if (customOwned.some((c) => c.name && nLower.includes(c.name.toLowerCase().trim()))) {
@@ -1956,7 +1976,8 @@ h1, h2, h3, p { margin: 0; }
           "Deficit Deadlift", "Paused Deadlift", "2-in. Block Pull", "Rack Pull",
           "Barbell Romanian Deadlift (RDL)", "Snatch-Grip RDL", "Stiff-Leg Deadlift",
           "DB Romanian Deadlift", "Single-Leg DB RDL", "Good Morning (BB/SSB)",
-          "45° Weighted Back Extension", "Reverse Hyper", "Barbell Hip Thrust",
+          "45° Weighted Back Extension", "Reverse Hyper (Heavy Swings)",
+          "Reverse Hyper (Strict Pause)", "Single-Leg Reverse Hyper", "Barbell Hip Thrust",
           "B-Stance Hip Thrust", "Glute Bridge", "Cable Pull-Through",
           "Glute-Ham Raise", "Seated Hamstring Curl", "Lying Hamstring Curl",
           "Single-Leg Hamstring Curl", "Nordic Curl (eccentric)", "Kettlebell Swing"
@@ -2402,6 +2423,7 @@ h1, h2, h3, p { margin: 0; }
         { name: "Conventional Deadlift", tag: "ME Hinge", comp: true, base: "deadlift", stype: "dl", ratio: 1.00, bc: true },
         { name: "Barbell Romanian Deadlift (RDL)", tag: "RDL", comp: true, base: "deadlift", stype: "dl", ratio: 0.74 },
         { name: "Deficit Deadlift", tag: "Hinge", comp: true, base: "deadlift", stype: "dl", ratio: 0.90 },
+        { name: "Reverse Hyper (Heavy Swings)", tag: "Posterior Chain" },
         { name: "Seated Hamstring Curl", tag: "Hams Iso" },
         { name: "Lying Hamstring Curl", tag: "Hams Iso" },
         { name: "Glute-Ham Raise / Nordic Ecc.", tag: "Hamstrings" },
@@ -2411,6 +2433,7 @@ h1, h2, h3, p { margin: 0; }
       glutes: [
         { name: "Barbell Hip Thrust (heavy)", tag: "Glutes", comp: true, base: "squat", stype: "sq", ratio: 1.10 },
         { name: "Sumo Deadlift", tag: "Glutes/Hinge", comp: true, base: "deadlift", stype: "dl", ratio: 1.00, bc: true },
+        { name: "Reverse Hyper (Strict Pause)", tag: "Glutes / Low Back" },
         { name: "B-Stance Hip Thrust", tag: "Glutes" },
         { name: "Walking Lunges (DB)", tag: "Glutes / Uni" },
         { name: "Reverse Lunge (DB)", tag: "Glutes / Uni" },
@@ -2722,22 +2745,199 @@ h1, h2, h3, p { margin: 0; }
         })),
       }));
 
-      return {
+      const prog = {
         id: uid("prog"),
         name: "12-Week Conjugate Hypertrophy & Cut",
         split: "4-day",
         bandsChains: false,
+        ...defaultProfile(),
         maxes: { squat: 315, bench: 225, deadlift: 405, ohp: 145, row: 205 },
         speedZones: deepClone(DEFAULT_SPEED_ZONES),
         weeks: weeks.length ? weeks : [createBlankWeek(1)],
       };
+      addReverseHyperToLowerDays(prog);
+      return prog;
     }
 
-    function getExerciseBank() {
-      if (COMPACT_SEED && COMPACT_SEED.bank) {
-        return COMPACT_SEED.bank.map((b) => ({ cat: b[0], opts: b[1], note: b[2] }));
+    function _isLowerDay(d) {
+      if (!d) return false;
+      const t = (d.type || "").toLowerCase();
+      const n = (d.name || "").toLowerCase();
+      return t === "me_lower" || t === "de_lower" || n.includes("lower") || n.includes("leg") || n.includes("glute") || n.includes("hamstring");
+    }
+
+    function _dayHasReverseHyper(d) {
+      return (d.blocks || []).some((b) => (b.exercises || []).some((ex) => (ex.name || "").toLowerCase().includes("reverse hyper")));
+    }
+
+    function countLowerDaysMissingReverseHyper(prog) {
+      if (!prog || !Array.isArray(prog.weeks)) return 0;
+      let count = 0;
+      prog.weeks.forEach((w) => (w.workouts || []).forEach((d) => {
+        if (_isLowerDay(d) && !_dayHasReverseHyper(d)) count++;
+      }));
+      return count;
+    }
+
+    function addReverseHyperToLowerDays(prog) {
+      if (!prog || !Array.isArray(prog.weeks)) return 0;
+      let added = 0;
+      prog.weeks.forEach((w) => (w.workouts || []).forEach((d) => {
+        if (!_isLowerDay(d) || _dayHasReverseHyper(d)) return;
+        if (!d.blocks || !d.blocks.length) return;
+        const targetBlk = d.blocks.find((b) => b.type === "finisher") || d.blocks[d.blocks.length - 1];
+        targetBlk.exercises.push(createExerciseObj({
+          name: "Reverse Hyper (Heavy Swings)",
+          tag: "Post. Staple",
+          setsReps: "3 × 12–15",
+          rest: "60s",
+          notes: "Decompress low back, squeeze glutes at parallel",
+          tempo: "Controlled (2–3s ecc.)",
+          useCalc: false,
+        }));
+        added++;
+      }));
+      return added;
+    }
+
+    function getCustomEquipmentExercises(customItem) {
+      if (!customItem || !customItem.name) return [];
+      const nm = customItem.name.trim();
+      const low = nm.toLowerCase();
+      if (low.includes("reverse hyper")) {
+        return ["Reverse Hyper (Heavy Swings)", "Reverse Hyper (Strict Pause)", "Single-Leg Reverse Hyper"];
       }
-      return [];
+      if (low.includes("smith")) {
+        return ["Smith Machine Squat", "Smith Machine Incline Press", "Smith Machine Bench Press", "Smith Machine OHP", "Smith Machine RDL"];
+      }
+      if (low.includes("sandbag")) {
+        return ["Sandbag Bear Hug Carry", "Sandbag Over-Shoulder Load", "Sandbag Squats", "Sandbag Rows"];
+      }
+      if (low.includes("medicine ball") || low.includes("med ball") || low.includes("slam ball")) {
+        return ["Medicine Ball Slams", "Med Ball Rotational Throw", "Med Ball Chest Pass"];
+      }
+      if (low.includes("dip belt")) {
+        return ["Weighted Pull-Ups (Dip Belt)", "Weighted Parallel Dips (Dip Belt)", "Belt Squat (Dip Belt)"];
+      }
+      if (low.includes("weight vest")) {
+        return ["Weight Vest Push-Ups", "Weight Vest Walking Lunges", "Weight Vest Pull-Ups", "Weight Vest Incline Walk"];
+      }
+      if (low.includes("ghd")) {
+        return ["GHD Glute-Ham Raise", "GHD Back Extension", "GHD Sit-Up"];
+      }
+      if (low.includes("belt squat")) {
+        return ["Belt Squat", "Belt Squat March", "Belt Squat Calf Raise"];
+      }
+      if (low.includes("pendulum")) {
+        return ["Pendulum Squat", "Raised-Heel Pendulum Squat"];
+      }
+      if (low.includes("hack")) {
+        return ["Hack Squat", "Single-Leg Hack Squat"];
+      }
+      if (low.includes("hammer strength") || low.includes("plate-loaded") || low.includes("plate loaded")) {
+        return [
+          "Hammer Strength Iso-Lateral Chest Press", "Hammer Strength Incline Press",
+          "Hammer Strength Iso-Lateral Low Row", "Hammer Strength Iso-Lateral High Row",
+          "Hammer Strength Iso-Lateral Front Pulldown",
+        ];
+      }
+      return [nm];
+    }
+
+    const PLATE_LOADED_PRESS_OPTS = [
+      "Hammer Strength Iso-Lateral Chest Press",
+      "Hammer Strength Incline Press",
+      "Hammer Strength Decline Press",
+      "Hammer Strength Super Incline Press",
+      "Hammer Strength Wide Chest Press",
+      "Hammer Strength Speed Chest Press",
+      "Plate-Loaded Converging Chest Press",
+      "Hammer Strength Iso-Lateral Shoulder Press",
+      "Plate-Loaded Overhead Press",
+      "Plate-Loaded Jammer Press",
+      "Plate-Loaded Lateral Raise",
+      "Hammer Strength Seated Dip",
+      "Plate-Loaded Triceps Extension",
+    ];
+    const PLATE_LOADED_PULL_OPTS = [
+      "Hammer Strength Iso-Lateral High Row",
+      "Hammer Strength Iso-Lateral Low Row",
+      "Hammer Strength DY Row (Underhand)",
+      "Hammer Strength Iso-Lateral Row (Neutral)",
+      "Plate-Loaded Chest-Supported Row",
+      "Chest-Supported T-Bar Row",
+      "Hammer Strength Iso-Lateral Front Pulldown",
+      "Hammer Strength Iso-Lateral Wide Pulldown",
+      "Plate-Loaded Pullover Machine",
+      "Plate-Loaded Shrug Machine",
+    ];
+
+    function getExerciseBank(prog) {
+      const p = prog || (typeof activeProgram === "function" ? activeProgram() : null);
+      const bank = (COMPACT_SEED && COMPACT_SEED.bank)
+        ? COMPACT_SEED.bank.map((b) => ({ cat: b[0], opts: [...b[1]], note: b[2] }))
+        : [];
+
+      const appendUnique = (catMatch, extras) => {
+        const entry = bank.find((b) => b.cat.toLowerCase().includes(catMatch.toLowerCase()));
+        if (!entry) return;
+        const existing = new Set(entry.opts.flatMap((g) => g.split(" / ").map((s) => s.trim().toLowerCase())));
+        extras.forEach((ex) => {
+          if (!existing.has(ex.toLowerCase())) {
+            entry.opts.push(ex);
+            existing.add(ex.toLowerCase());
+          }
+        });
+      };
+
+      // Always include Reverse Hyper as a Conjugate posterior chain staple
+      appendUnique("posterior chain", [
+        "Reverse Hyper (Heavy Swings)",
+        "Reverse Hyper (Strict Pause)",
+        "Single-Leg Reverse Hyper",
+      ]);
+
+      // Enrich muscle-group categories with Hammer Strength / plate-loaded press & pull lifts
+      appendUnique("me upper", ["Hammer Strength Iso-Lateral Chest Press", "Hammer Strength Incline Press", "Plate-Loaded Converging Chest Press"]);
+      appendUnique("chest (hypertrophy)", ["Hammer Strength Decline Press", "Hammer Strength Wide Chest Press", "Hammer Strength Super Incline Press"]);
+      appendUnique("back — width", ["Hammer Strength Iso-Lateral Front Pulldown", "Hammer Strength Iso-Lateral Wide Pulldown", "Plate-Loaded Pullover Machine"]);
+      appendUnique("back — thickness", ["Hammer Strength Iso-Lateral High Row", "Hammer Strength Iso-Lateral Low Row", "Hammer Strength DY Row (Underhand)", "Hammer Strength Iso-Lateral Row (Neutral)", "Plate-Loaded Chest-Supported Row"]);
+      appendUnique("shoulders / delts", ["Hammer Strength Iso-Lateral Shoulder Press", "Plate-Loaded Overhead Press", "Plate-Loaded Jammer Press", "Plate-Loaded Lateral Raise"]);
+      appendUnique("triceps", ["Hammer Strength Seated Dip", "Plate-Loaded Triceps Extension"]);
+
+      // Dedicated Plate-Loaded Machines (Hammer Strength) categories
+      bank.push({
+        cat: "Plate-Loaded — Press (Hammer Strength)",
+        opts: [...PLATE_LOADED_PRESS_OPTS],
+        note: "Iso-lateral chest, incline, decline, shoulder, jammer & dip presses",
+      });
+      bank.push({
+        cat: "Plate-Loaded — Pull (Hammer Strength)",
+        opts: [...PLATE_LOADED_PULL_OPTS],
+        note: "High/low/DY rows, chest-supported T-bar, front/wide pulldowns & shrugs",
+      });
+
+      // Dynamically inject enabled Custom Equipment exercises at the top of the bank
+      const customOwned = (p && Array.isArray(p.customEquipment)) ? p.customEquipment.filter((c) => c.enabled !== false && c.name) : [];
+      if (customOwned.length) {
+        const customOpts = [];
+        const seen = new Set();
+        customOwned.forEach((item) => {
+          getCustomEquipmentExercises(item).forEach((nm) => {
+            const k = nm.toLowerCase();
+            if (!seen.has(k)) { seen.add(k); customOpts.push(nm); }
+          });
+        });
+        if (customOpts.length) {
+          bank.unshift({
+            cat: "Your Custom Equipment",
+            opts: customOpts,
+            note: "Auto-populated from custom gear added in your Equipment tab",
+          });
+        }
+      }
+
+      return bank;
     }
 
     function createBlankWeek(weekNum) {
@@ -2894,6 +3094,7 @@ h1, h2, h3, p { margin: 0; }
         activeWeekIdx: 0,
         activeWorkoutIdx: 0,
         bankFilter: "All",
+      bankOnlyAvail: false,
         bankQuery: "",
       };
     }
@@ -3824,14 +4025,36 @@ h1, h2, h3, p { margin: 0; }
     // VIEW 4: EXERCISE BANK
     // =========================================================================
     function renderBank() {
-      const bank = getExerciseBank();
+      const prog = activeProgram();
+      const bank = getExerciseBank(prog);
       const cats = ["All", ...bank.map((b) => b.cat)];
       const q = (state.bankQuery || "").toLowerCase().trim();
-      const filtered = bank.filter((b) => {
-        if (state.bankFilter !== "All" && b.cat !== state.bankFilter) return false;
-        if (!q) return true;
-        return (b.cat + " " + b.opts.join(" ") + " " + b.note).toLowerCase().includes(q);
+      const onlyAvail = !!state.bankOnlyAvail;
+
+      let totalEx = 0;
+      let availEx = 0;
+      const enriched = bank.map((item) => {
+        const items = item.opts.flatMap((group) => group.split(" / ").map((raw) => {
+          const nm = raw.trim();
+          const eq = getEquipmentStatus(nm, prog);
+          totalEx++;
+          if (eq.ok) availEx++;
+          return { name: nm, eqOk: eq.ok, missing: eq.missing };
+        }));
+        return { ...item, items };
       });
+
+      const filtered = enriched.map((b) => {
+        if (state.bankFilter !== "All" && b.cat !== state.bankFilter) return null;
+        const catMatch = !q || (b.cat + " " + b.note).toLowerCase().includes(q);
+        const visibleItems = b.items.filter((it) => {
+          if (onlyAvail && !it.eqOk) return false;
+          if (!q || catMatch) return true;
+          return it.name.toLowerCase().includes(q);
+        });
+        if (!visibleItems.length) return null;
+        return { ...b, visibleItems };
+      }).filter(Boolean);
 
       const day = activeWorkout();
 
@@ -3840,9 +4063,16 @@ h1, h2, h3, p { margin: 0; }
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-semibold text-base">Conjugate Exercise Substitution Bank</h2>
-              <p class="text-xs text-[var(--muted-foreground)]">Click any exercise option to send it directly into ${day ? `<strong>Week ${activeWeek().week} · ${esc(day.name)}</strong>` : "your active workout"}.</p>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                <strong>${availEx}</strong> of ${totalEx} exercises match your gym equipment · Tap any exercise to add it to ${day ? `<strong>Week ${activeWeek().week} · ${esc(day.name)}</strong>` : "your active workout"}.
+              </p>
             </div>
-            <input id="bankSearch" class="field w-full sm:w-64" placeholder="Search lifts, muscles, gear..." value="${esc(state.bankQuery)}" />
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button type="button" id="btnBankOnlyAvail" class="btn ${onlyAvail ? "btn-primary" : "btn-secondary"} text-xs whitespace-nowrap">
+                ${onlyAvail ? "✓ In My Gym Only" : "In My Gym Only"}
+              </button>
+              <input id="bankSearch" class="field flex-1 sm:w-56" placeholder="Search lifts, muscles, gear..." value="${esc(state.bankQuery)}" />
+            </div>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1">
             ${cats.map((c) => `
@@ -3855,21 +4085,27 @@ h1, h2, h3, p { margin: 0; }
         </section>
 
         <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          ${filtered.map((item) => `
+          ${filtered.length ? filtered.map((item) => `
             <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <h3 class="font-semibold text-sm">${esc(item.cat)}</h3>
                 <span class="text-xs text-[var(--muted-foreground)] text-right">${esc(item.note)}</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                ${item.opts.flatMap((group) => group.split(" / ").map((exName) => `
+                ${item.visibleItems.map((it) => `
                   <span class="inline-flex items-center gap-1">
-                    <button class="btn btn-secondary text-xs" data-quick-add-ex="${esc(exName.trim())}" data-quick-add-cat="${esc(item.cat)}">+ ${esc(exName.trim())}</button>
-                    <button class="howto-btn" data-howto-name="${esc(exName.trim())}" title="How to do ${esc(exName.trim())}">?</button>
+                    <button class="btn btn-secondary text-xs ${it.eqOk ? "" : "opacity-65"}" data-quick-add-ex="${esc(it.name)}" data-quick-add-cat="${esc(item.cat)}" title="${it.eqOk ? "Available in your gym" : `Needs ${it.missing.map(equipShortLabel).join(", ")}`}">
+                      <span class="inline-block w-1.5 h-1.5 rounded-full shrink-0" style="background:${it.eqOk ? "var(--success)" : "var(--warning)"}"></span>
+                      + ${esc(it.name)}${!it.eqOk && it.missing.length ? ` <span class="text-[var(--muted-foreground)]">(needs ${esc(equipShortLabel(it.missing[0]))})</span>` : ""}
+                    </button>
+                    <button class="howto-btn" data-howto-name="${esc(it.name)}" title="How to do ${esc(it.name)}">?</button>
                   </span>
-                `)).join("")}
+                `).join("")}
               </div>
-            </article>`).join("")}
+            </article>`).join("") : `
+            <div class="md:col-span-2 bg-[var(--card)] border border-dashed border-[var(--border)] rounded-xl p-8 text-center text-xs text-[var(--muted-foreground)]">
+              No exercises matched your filter. Try clearing the search or turning off "In My Gym Only".
+            </div>`}
         </section>`;
     }
 
@@ -4344,23 +4580,36 @@ h1, h2, h3, p { margin: 0; }
     }
 
     function showPickFromBankModal(blockIdx) {
+      const prog = activeProgram();
       const day = activeWorkout();
       const block = day && day.blocks[blockIdx];
       if (!block) return;
-      const bank = getExerciseBank();
+      const bank = getExerciseBank(prog);
+      let onlyAvail = false;
       const renderItems = (q) => {
         const ql = (q || "").toLowerCase().trim();
         return bank
-          .filter((b) => !ql || (b.cat + " " + b.opts.join(" ")).toLowerCase().includes(ql))
-          .map((b) => `
+          .map((b) => {
+            const catHit = !ql || b.cat.toLowerCase().includes(ql);
+            const items = b.opts.flatMap((g) => g.split(" / ").map((n) => {
+              const nm = n.trim();
+              const eq = getEquipmentStatus(nm, prog);
+              return { name: nm, eqOk: eq.ok, missing: eq.missing };
+            })).filter((it) => (!onlyAvail || it.eqOk) && (catHit || it.name.toLowerCase().includes(ql)));
+            if (!items.length) return "";
+            return `
             <div class="space-y-1">
               <div class="text-xs font-semibold text-[var(--muted-foreground)]">${esc(b.cat)}</div>
               <div class="flex flex-wrap gap-1.5">
-                ${b.opts.flatMap((g) => g.split(" / ").map((n) => `
-                  <button class="btn btn-secondary text-xs" data-bank-pick="${esc(n.trim())}" data-bank-tag="${esc(b.cat.split("—")[0].trim())}">+ ${esc(n.trim())}</button>
-                `)).join("")}
+                ${items.map((it) => `
+                  <button class="btn btn-secondary text-xs ${it.eqOk ? "" : "opacity-65"}" data-bank-pick="${esc(it.name)}" data-bank-tag="${esc(b.cat.split("—")[0].trim())}">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full shrink-0" style="background:${it.eqOk ? "var(--success)" : "var(--warning)"}"></span>
+                    + ${esc(it.name)}
+                  </button>
+                `).join("")}
               </div>
-            </div>`).join("") || `<p class="text-xs text-[var(--muted-foreground)]">No matching exercises.</p>`;
+            </div>`;
+          }).filter(Boolean).join("") || `<p class="text-xs text-[var(--muted-foreground)]">No matching exercises.</p>`;
       };
 
       openModal(`
@@ -4372,8 +4621,9 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <button class="btn btn-ghost btn-icon" id="mClose">×</button>
           </div>
-          <div class="p-3 border-b border-[var(--border)]">
-            <input id="bankModalSearch" class="field w-full" placeholder="Filter by exercise or muscle..." autofocus />
+          <div class="p-3 border-b border-[var(--border)] flex items-center gap-2">
+            <input id="bankModalSearch" class="field flex-1" placeholder="Filter by exercise or muscle..." autofocus />
+            <button type="button" id="bankModalOnlyAvail" class="btn btn-secondary text-xs whitespace-nowrap">In My Gym</button>
           </div>
           <div id="bankModalList" class="p-3.5 modal-scroll-body space-y-3 scrollbar-thin">${renderItems("")}</div>
         </div>`);
@@ -4393,12 +4643,20 @@ h1, h2, h3, p { margin: 0; }
               zone: isComp ? "controlled" : "controlled",
             }));
             saveState(); closeModal(); render();
-            toast(`Added ${btn.dataset.bankPick}`);
+            toast(`Added "${btn.dataset.bankPick}"`);
           };
         });
       };
       bindPicks();
       document.getElementById("mClose").onclick = closeModal;
+      const onlyBtn = document.getElementById("bankModalOnlyAvail");
+      onlyBtn.onclick = () => {
+        onlyAvail = !onlyAvail;
+        onlyBtn.className = `btn ${onlyAvail ? "btn-primary" : "btn-secondary"} text-xs whitespace-nowrap`;
+        onlyBtn.textContent = onlyAvail ? "✓ In My Gym" : "In My Gym";
+        document.getElementById("bankModalList").innerHTML = renderItems(document.getElementById("bankModalSearch").value);
+        bindPicks();
+      };
       document.getElementById("bankModalSearch").oninput = (e) => {
         document.getElementById("bankModalList").innerHTML = renderItems(e.target.value);
         bindPicks();
@@ -4655,6 +4913,26 @@ h1, h2, h3, p { margin: 0; }
           </div>
         </section>
 
+        ${(() => {
+          const effEq = effectiveEquipSet(prog);
+          if (!effEq.has("reverse_hyper")) return "";
+          const missingLower = countLowerDaysMissingReverseHyper(prog);
+          return `
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5" style="background:color-mix(in srgb, var(--primary) 8%, var(--card))">
+              <div>
+                <h3 class="font-semibold text-sm">Reverse Hyper — Conjugate Staple</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">
+                  ${missingLower > 0
+                    ? `Your gym has a Reverse Hyper. Add it to <strong>${missingLower}</strong> lower-body day${missingLower===1?"":"s"} (3 × 12–15 decompression swings) or browse all 3 variations in Exercise Bank.`
+                    : `Reverse Hyper is already programmed on every lower-body day and unlocked in Exercise Bank.`}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${missingLower > 0 ? `<button type="button" id="btnAddReverseHyperStaple" class="btn btn-primary text-xs">+ Add to ${missingLower} Lower Day${missingLower===1?"":"s"}</button>` : `<span class="px-2 py-1 rounded text-xs font-semibold soft-badge-success">✓ On All Lower Days</span>`}
+                <button type="button" class="btn btn-secondary text-xs" id="btnViewBankFromEquip">Open Exercise Bank</button>
+              </div>
+            </section>`;
+        })()}
 
         <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
           <div>
@@ -5259,6 +5537,16 @@ h1, h2, h3, p { margin: 0; }
         };
       });
 
+      // Reverse Hyper staple installer & quick bank link
+      const rhBtn = document.getElementById("btnAddReverseHyperStaple");
+      if (rhBtn) rhBtn.onclick = () => {
+        const added = addReverseHyperToLowerDays(activeProgram());
+        saveState(); render();
+        toast(added ? `Added Reverse Hyper to ${added} lower-body day${added===1?"":"s"}!` : "Reverse Hyper is already on all lower-body days");
+      };
+      const vbBtn = document.getElementById("btnViewBankFromEquip");
+      if (vbBtn) vbBtn.onclick = () => { state.activeTab = "bank"; state.bankFilter = "All"; saveState(); render(); };
+
       // Custom Equipment add / toggle / remove
       const addCE = document.getElementById("btnAddCustomEquip");
       if (addCE) addCE.onclick = () => {
@@ -5269,9 +5557,11 @@ h1, h2, h3, p { margin: 0; }
         const note = (document.getElementById("customEquipNote").value || "").trim();
         const p = activeProgram();
         ensureProfile(p);
-        p.customEquipment.push({ id: uid("eq"), name, category: cat, note, enabled: true });
+        const item = { id: uid("eq"), name, category: cat, note, enabled: true };
+        p.customEquipment.push(item);
+        const exCount = getCustomEquipmentExercises(item).length;
         saveState(); render();
-        toast(`Added "${name}" to your equipment`);
+        toast(`Added "${name}" — unlocked ${exCount} exercise${exCount===1?"":"s"} in Exercise Bank`);
       };
       document.querySelectorAll("[data-quick-equip]").forEach((btn) => {
         btn.onclick = () => {
@@ -5281,9 +5571,11 @@ h1, h2, h3, p { margin: 0; }
           if (p.customEquipment.some((c) => c.name.toLowerCase() === nm.toLowerCase())) {
             toast(`"${nm}" is already in your list`, "warn"); return;
           }
-          p.customEquipment.push({ id: uid("eq"), name: nm, category: btn.dataset.quickCat, note: btn.dataset.quickNote, enabled: true });
+          const item = { id: uid("eq"), name: nm, category: btn.dataset.quickCat, note: btn.dataset.quickNote, enabled: true };
+          p.customEquipment.push(item);
+          const exCount = getCustomEquipmentExercises(item).length;
           saveState(); render();
-          toast(`Added "${nm}"`);
+          toast(`Added "${nm}" — unlocked ${exCount} exercise${exCount===1?"":"s"} in Exercise Bank`);
         };
       });
       document.querySelectorAll("[data-custom-equip-toggle]").forEach((chk) => {
@@ -5738,6 +6030,8 @@ h1, h2, h3, p { margin: 0; }
       };
 
       // Exercise Bank bindings
+      const bankOnlyBtn = document.getElementById("btnBankOnlyAvail");
+      if (bankOnlyBtn) bankOnlyBtn.onclick = () => { state.bankOnlyAvail = !state.bankOnlyAvail; render(); };
       const bankS = document.getElementById("bankSearch");
       if (bankS) bankS.oninput = (e) => {
         state.bankQuery = e.target.value;
