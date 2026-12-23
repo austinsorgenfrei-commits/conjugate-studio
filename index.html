@@ -804,7 +804,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v10</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v11</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -930,6 +930,18 @@ h1, h2, h3, p { margin: 0; }
       { keys: ["board press", "pin press", "slingshot"], title: "Board / Pin / Overload Press", query: "pin bench press board press form tutorial",
         cues: ["Maintain full leg drive, tight upper back, and stacked wrists.", "Pause cleanly on the board/pins without losing chest tightness.", "Accelerate aggressively through the sticking point to lockout."],
         mistake: "Relaxing your shoulders onto the pins between reps." },
+      { keys: ["hammer strength seated dip", "seated dip machine"], title: "Plate-Loaded Seated Dip", query: "hammer strength seated dip form tutorial",
+        cues: ["Pin shoulders down away from your ears and lock torso firmly against the pad.", "Lower slowly until elbows hit ~90° (pain-free shoulder stretch).", "Press smoothly through the heels of your palms to full triceps lockout."],
+        mistake: "Shrugging traps upward or slamming the weight plates at the bottom." },
+      { keys: ["high row", "low row", "dy row", "iso-lateral row", "chest-supported row", "plate-loaded row"], title: "Plate-Loaded Row (Hammer Strength)", query: "hammer strength iso lateral row form tutorial",
+        cues: ["Adjust seat height so your chest locks solidly against the pad (no leaning back).", "Low/DY rows: drive elbows down toward hips for lats. High rows: drive wider/back for upper back & traps.", "Pause 1 full second squeezing shoulder blades back, then stretch forward slowly."],
+        mistake: "Prying your chest off the pad to yank heavy plates with momentum." },
+      { keys: ["front pulldown", "wide pulldown", "iso-lateral pulldown", "pullover machine"], title: "Plate-Loaded Pulldown (Hammer Strength)", query: "hammer strength iso lateral front pulldown tutorial",
+        cues: ["Lock thighs snugly under the pads and keep a tall, slightly lifted chest.", "Depress shoulder blades first, then drive elbows down and in toward your ribs.", "Control the arc back overhead into a deep lat stretch without shrugging."],
+        mistake: "Pulling purely with biceps or bouncing the lever arms at the top." },
+      { keys: ["hammer strength", "iso-lateral chest", "iso-lateral incline", "iso-lateral decline", "super incline", "wide chest", "converging chest", "decline press", "jammer press"], title: "Plate-Loaded Press (Hammer Strength)", query: "hammer strength iso lateral chest press form tutorial",
+        cues: ["Set seat height so handles line up with mid-chest (flat), upper chest (incline), or lower chest (decline).", "Keep shoulder blades pinned flat against the pad throughout the entire press.", "Press along the machine's converging arc to near-lockout, then control a 2s negative."],
+        mistake: "Letting shoulders roll forward off the pad at lockout or bouncing out of the stretch." },
       { keys: ["incline"], title: "Incline Press / Fly", query: "incline dumbbell barbell press form tutorial",
         cues: ["Use a 15–30° bench angle for upper chest (45° shifts more to front delts).", "Retract shoulder blades into the bench and lower weights smoothly to upper chest.", "Drive elbows slightly inward without losing shoulder packing."],
         mistake: "Flaring elbows at 90° or bouncing bar off collarbone." },
@@ -1029,8 +1041,8 @@ h1, h2, h3, p { margin: 0; }
       if (n.includes("hip thrust") || n.includes("glute bridge") || n.includes("kas glute")) return "thrust";
       if (n.includes("deadlift") || n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back extension") || n.includes("block pull") || n.includes("rack pull") || n.includes("pull-through")) return "hinge";
       if (n.includes("swing") || n.includes("clean")) return "swing";
-      if (n.includes("overhead press") || n.includes("ohp") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("thruster")) return "press_vert";
-      if (n.includes("bench") || n.includes("floor press") || n.includes("board press") || n.includes("pin press") || n.includes("push-up") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("dip")) return "press_horiz";
+      if (n.includes("overhead press") || n.includes("ohp") || n.includes("shoulder press") || n.includes("jammer") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("thruster")) return "press_vert";
+      if (n.includes("bench") || n.includes("chest press") || n.includes("incline press") || n.includes("decline press") || n.includes("wide chest") || n.includes("converging chest") || n.includes("super incline") || n.includes("floor press") || n.includes("board press") || n.includes("pin press") || n.includes("push-up") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("dip")) return "press_horiz";
       if (n.includes("pull-up") || n.includes("chin-up") || n.includes("pulldown") || n.includes("pullover")) return "pull_vert";
       if (n.includes("row") || n.includes("face pull") || n.includes("pull-apart") || n.includes("rear delt") || n.includes("reverse pec") || n.includes("shrug")) return "row";
       if (n.includes("ab wheel") || n.includes("rollout") || n.includes("plank") || n.includes("bodysaw") || n.includes("hollow") || n.includes("deadbug") || n.includes("stir-the-pot") || n.includes("pike")) return "plank_roll";
@@ -1276,7 +1288,8 @@ h1, h2, h3, p { margin: 0; }
       { key: "barbell",   label: "Barbell, Plates & Rack", desc: "Squats, bench, deadlifts, OHP" },
       { key: "dumbbells", label: "Dumbbells",              desc: "DB presses, lunges, rows, curls" },
       { key: "cables",    label: "Cable Machine / Pulley", desc: "Pulldowns, flies, Pallof, pushdowns" },
-      { key: "machines",  label: "Gym Machines",           desc: "Leg press, hack, curls, pec deck" },
+      { key: "machines",     label: "Gym Machines (Selectorized / Lower)", desc: "Leg press, hack, curls, leg ext, pec deck" },
+      { key: "plate_loaded", label: "Plate-Loaded Machines (Hammer Strength)", desc: "Iso-lateral chest/incline/decline/shoulder press, high/low/DY row, pulldown, T-bar" },
       { key: "bands",     label: "Bands / Chains",         desc: "DE tension, pull-aparts, home work" },
       { key: "pullup",    label: "Pull-Up / Dip Station",  desc: "Pull-ups, chin-ups, dips, hanging abs" },
       { key: "kettlebell",label: "Kettlebells",            desc: "Swings, carries, goblet squats" },
@@ -1286,6 +1299,23 @@ h1, h2, h3, p { margin: 0; }
       { key: "box",       label: "Box / Flat Bench",       desc: "Box squats, step-ups, hip thrusts" },
       { key: "core_gear", label: "Ab Wheel / Landmine / TRX", desc: "Rollouts, bodysaws, landmine" },
     ];
+
+    const EQUIP_SHORT_LABELS = {
+      barbell: "barbell",
+      dumbbells: "dumbbells",
+      cables: "cables",
+      machines: "machines",
+      plate_loaded: "plate-loaded",
+      bands: "bands",
+      pullup: "pull-up station",
+      kettlebell: "kettlebell",
+      sled: "sled",
+      cardio: "cardio erg",
+      specialty: "specialty bar",
+      box: "box / bench",
+      core_gear: "core gear",
+    };
+    const equipShortLabel = (k) => EQUIP_SHORT_LABELS[k] || k;
 
     const ALL_EQUIP_KEYS = EQUIPMENT_META.map((e) => e.key);
     const GYM_PRESETS = [
@@ -1318,6 +1348,7 @@ h1, h2, h3, p { margin: 0; }
         { key: "cg",      label: "Close-Grip Bench" },
         { key: "floor",   label: "Floor Press" },
         { key: "incline", label: "Incline Barbell Press" },
+        { key: "plate_press", label: "Hammer Strength / Plate-Loaded Press" },
         { key: "db",      label: "Dumbbell Bench Press" },
       ],
       corePlane: [
@@ -1332,6 +1363,7 @@ h1, h2, h3, p { margin: 0; }
     function defaultProfile() {
       return {
         equipment: [...ALL_EQUIP_KEYS],
+        _v11PlateLoaded: true,
         jointFilters: { kneeFriendly: false, backFriendly: false, shoulderFriendly: false },
         preferredLifts: { meSquat: "rotate", meHinge: "rotate", mePress: "rotate", corePlane: "rotate" },
       };
@@ -1339,6 +1371,12 @@ h1, h2, h3, p { margin: 0; }
 
     function ensureProfile(prog) {
       if (!prog.equipment || !Array.isArray(prog.equipment)) prog.equipment = [...ALL_EQUIP_KEYS];
+      if (!prog._v11PlateLoaded) {
+        prog._v11PlateLoaded = true;
+        if (prog.equipment.includes("machines") && !prog.equipment.includes("plate_loaded")) {
+          prog.equipment.push("plate_loaded");
+        }
+      }
       if (!prog.customEquipment || !Array.isArray(prog.customEquipment)) prog.customEquipment = [];
       if (!prog.jointFilters) prog.jointFilters = { kneeFriendly: false, backFriendly: false, shoulderFriendly: false };
       if (!prog.preferredLifts) prog.preferredLifts = { meSquat: "rotate", meHinge: "rotate", mePress: "rotate", corePlane: "rotate" };
@@ -1376,7 +1414,7 @@ h1, h2, h3, p { margin: 0; }
       if (n.includes("ab wheel") || n.includes("rollout") || n.includes("plank") || n.includes("deadbug") || n.includes("hollow") || n.includes("bodysaw") || n.includes("stir-the-pot") || n.includes("pike") || t.includes("anti-ext")) return "core_ext";
 
       // Overhead / Shoulders (check before bench/press)
-      if (n.includes("ohp") || n.includes("overhead press") || n.includes("military press") || n.includes("shoulder press") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("landmine press") || n.includes("high-incline") && n.includes("45")) return "ohp";
+      if (n.includes("ohp") || n.includes("overhead press") || n.includes("military press") || n.includes("shoulder press") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("landmine press") || n.includes("jammer") || n.includes("high-incline") && n.includes("45")) return "ohp";
       if (n.includes("lateral raise") || n.includes("upright row") || n.includes("front raise")) return "lat_delt";
 
       // Glutes, Posterior Chain & Hamstrings
@@ -1403,8 +1441,8 @@ h1, h2, h3, p { margin: 0; }
       if (n.includes("curl")) return "bicep";
       if (n.includes("dip") || n.includes("jm press") || n.includes("skull crusher") || n.includes("tricep") || n.includes("pushdown") || n.includes("kickback") || (n.includes("rolling") && n.includes("ext")) || (n.includes("overhead") && n.includes("ext"))) return "tricep";
 
-      // Chest / Horizontal Press (incl. Bench, Board, Pin, Slingshot, Incline Press)
-      if (n.includes("bench") || n.includes("chest press") || n.includes("board press") || n.includes("1-board") || n.includes("2-board") || n.includes("pin press") || n.includes("slingshot") || n.includes("floor press") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("push-up") || n.includes("db press") || n.includes("dumbbell press") || n.includes("incline barbell") || n.includes("incline db") || n.includes("incline bench")) return "chest_acc";
+      // Chest / Horizontal Press (incl. Bench, Board, Pin, Slingshot, Incline/Decline/Plate-Loaded Press)
+      if (n.includes("bench") || n.includes("chest press") || n.includes("incline press") || n.includes("decline press") || n.includes("super incline") || n.includes("wide chest") || n.includes("converging chest") || n.includes("board press") || n.includes("1-board") || n.includes("2-board") || n.includes("pin press") || n.includes("slingshot") || n.includes("floor press") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("push-up") || n.includes("db press") || n.includes("dumbbell press") || n.includes("incline barbell") || n.includes("incline db") || n.includes("incline bench")) return "chest_acc";
 
       // Tag-based smart fallbacks so custom/abbreviated lifts NEVER lose their muscle group!
       if (t.includes("quad") || t.includes("squat")) return "quad_acc";
@@ -1429,13 +1467,15 @@ h1, h2, h3, p { margin: 0; }
     function detectReqs(name) {
       const n = (name || "").toLowerCase();
       const reqs = new Set();
+      const isPlateLoaded = n.includes("plate-loaded") || n.includes("plate loaded") || n.includes("hammer strength") || n.includes("iso-lateral") || n.includes("iso lateral") || n.includes("dy row") || n.includes("super incline") || n.includes("converging chest") || n.includes("jammer") || n.includes("chest-supported t-bar") || n.includes("t-bar row") || n.includes("leverage");
+      if (isPlateLoaded) reqs.add("plate_loaded");
       if (n.includes("ssb") || n.includes("safety bar") || n.includes("cambered") || n.includes("trap bar") || n.includes("swiss bar") || n.includes("board") || n.includes("slingshot")) reqs.add("specialty");
-      if (n.includes("barbell") || n.includes("bb ") || n.includes("pendlay") || n.includes("yates") || n.includes("front squat") || n.includes("back squat") || n.includes("pause squat") || n.includes("deadlift") || n.includes("block pull") || n.includes("rack pull") || n.includes("floor press") || n.includes("close-grip") || n.includes("incline bench") || n.includes("speed bench") || n.includes("comp bench") || n.includes("pin bench") || n.includes("pin press") || n.includes("push press") || n.includes("z-press") || n.includes("good morning") || n.includes("ez-bar") || n.includes("jm press") || n.includes("overhead press") && !n.includes("db")) reqs.add("barbell");
+      if (n.includes("barbell") || n.includes("bb ") || n.includes("pendlay") || n.includes("yates") || n.includes("front squat") || n.includes("back squat") || n.includes("pause squat") || n.includes("deadlift") || n.includes("block pull") || n.includes("rack pull") || n.includes("floor press") || n.includes("close-grip") || n.includes("incline bench") || n.includes("speed bench") || n.includes("comp bench") || n.includes("pin bench") || n.includes("pin press") || n.includes("push press") || n.includes("z-press") || n.includes("good morning") || n.includes("ez-bar") || n.includes("jm press") || n.includes("overhead press") && !n.includes("db") && !isPlateLoaded) reqs.add("barbell");
       if (n.includes("db ") || n.includes("dumbbell") || n.includes("kroc") || n.includes("arnold") || n.includes("hammer curl") || n.includes("goblet") || n.includes("bulgarian")) reqs.add("dumbbells");
-      if (n.includes("cable") || n.includes("pulldown") || n.includes("pushdown") || n.includes("pallof") || n.includes("woodchop") || n.includes("face pull") || n.includes("crossover")) reqs.add("cables");
-      if (n.includes("leg press") || n.includes("hack squat") || n.includes("pendulum") || n.includes("belt squat") || n.includes("leg extension") || n.includes("hamstring curl") || n.includes("pec deck") || n.includes("reverse pec") || n.includes("abductor") || n.includes("machine") || n.includes("glute-ham") || n.includes("45°") || n.includes("seated calf") || n.includes("chest-supported t-bar")) reqs.add("machines");
+      if ((n.includes("cable") || n.includes("pulldown") || n.includes("pushdown") || n.includes("pallof") || n.includes("woodchop") || n.includes("face pull") || n.includes("crossover")) && !isPlateLoaded) reqs.add("cables");
+      if (n.includes("leg press") || n.includes("hack squat") || n.includes("pendulum") || n.includes("belt squat") || n.includes("leg extension") || n.includes("hamstring curl") || n.includes("pec deck") || n.includes("reverse pec") || n.includes("abductor") || (n.includes("machine") && !isPlateLoaded) || n.includes("glute-ham") || n.includes("45°") || n.includes("seated calf")) reqs.add("machines");
       if (n.includes("band ") || n.includes("banded")) reqs.add("bands");
-      if (n.includes("pull-up") || n.includes("chin-up") || n.includes("dip") || n.includes("hanging") || n.includes("toes-to-bar") || n.includes("garhammer") || n.includes("captain")) reqs.add("pullup");
+      if ((n.includes("pull-up") || n.includes("chin-up") || n.includes("dip") || n.includes("hanging") || n.includes("toes-to-bar") || n.includes("garhammer") || n.includes("captain")) && !isPlateLoaded && !n.includes("machine dip")) reqs.add("pullup");
       if (n.includes("kb ") || n.includes("kettlebell") || n.includes("waiter")) reqs.add("kettlebell");
       if (n.includes("sled") || n.includes("prowler")) reqs.add("sled");
       if (n.includes("bike") || n.includes("rower") || n.includes("row erg") || n.includes("skierg") || n.includes("battle rope") || n.includes("concept2")) reqs.add("cardio");
@@ -1480,6 +1520,8 @@ h1, h2, h3, p { margin: 0; }
         { name: "Floor Press (Barbell)", reqs: ["barbell"], ratio: 0.90, base: "bench", stype: "up", shoulder: true },
         { name: "Close-Grip Barbell Bench", reqs: ["barbell"], ratio: 0.92, base: "bench", stype: "up", shoulder: true },
         { name: "Incline Barbell Bench (30°)", reqs: ["barbell", "box"], ratio: 0.82, base: "bench", stype: "up" },
+        { name: "Hammer Strength Iso-Lateral Chest Press", reqs: ["plate_loaded"], ratio: 0.90, base: "bench", stype: "up", shoulder: true },
+        { name: "Hammer Strength Incline Press", reqs: ["plate_loaded"], ratio: 0.82, base: "bench", stype: "up", shoulder: true },
         { name: "DB Floor Press (neutral grip)", reqs: ["dumbbells"], ratio: 0.76, base: "bench", stype: "up", shoulder: true },
         { name: "Weighted / Banded Push-Ups", reqs: ["bands"], ratio: 0.65, base: "bench", stype: "up", shoulder: true },
         { name: "Deficit Tempo Push-Ups (3s down)", reqs: [], ratio: 0.55, base: "bench", stype: "up", shoulder: true },
@@ -1501,6 +1543,7 @@ h1, h2, h3, p { margin: 0; }
       ],
       de_bench: [
         { name: "Speed Bench (rotate 3 grips)", reqs: ["barbell"], ratio: 1.00, base: "bench", stype: "up", bc: true, shoulder: true },
+        { name: "Hammer Strength Speed Chest Press", reqs: ["plate_loaded"], ratio: 0.65, base: "bench", stype: "up", bc: false, shoulder: true },
         { name: "Speed DB Floor Press", reqs: ["dumbbells"], ratio: 0.72, base: "bench", stype: "up", bc: false, shoulder: true },
         { name: "Banded Speed Push-Ups", reqs: ["bands"], ratio: 0.60, base: "bench", stype: "up", bc: false, shoulder: true },
         { name: "Explosive Clap / Speed Push-Ups", reqs: [], ratio: 0.50, base: "bench", stype: "up", bc: false, shoulder: true },
@@ -1508,6 +1551,7 @@ h1, h2, h3, p { margin: 0; }
       ohp: [
         { name: "Neutral-Grip DB Overhead Press", reqs: ["dumbbells"], ratio: 0.82, base: "ohp", stype: "up", shoulder: true },
         { name: "Standing Barbell OHP", reqs: ["barbell"], ratio: 1.00, base: "ohp", stype: "up" },
+        { name: "Hammer Strength Iso-Lateral Shoulder Press", reqs: ["plate_loaded"], ratio: 0.85, base: "ohp", stype: "up", shoulder: true },
         { name: "Single-Arm KB Press", reqs: ["kettlebell"], ratio: 0.42, base: "ohp", stype: "up", shoulder: true },
         { name: "Banded Overhead Press", reqs: ["bands"], ratio: 0.60, base: "ohp", stype: "up", shoulder: true },
         { name: "Pike Push-Up", reqs: [], ratio: 0.50, base: "ohp", stype: "up", shoulder: true },
@@ -1553,12 +1597,18 @@ h1, h2, h3, p { margin: 0; }
       pull_vert: [
         { name: "Pull-Ups / Chin-Ups", reqs: ["pullup"], shoulder: true },
         { name: "Neutral-Grip Lat Pulldown", reqs: ["cables"], shoulder: true },
+        { name: "Hammer Strength Iso-Lateral Front Pulldown", reqs: ["plate_loaded"], shoulder: true },
+        { name: "Hammer Strength Iso-Lateral Wide Pulldown", reqs: ["plate_loaded"], shoulder: true },
         { name: "DB Pullover (on bench/floor)", reqs: ["dumbbells"], shoulder: true },
         { name: "Banded Lat Pulldown", reqs: ["bands"], shoulder: true },
         { name: "Doorway / Floor Towel Lat Pull", reqs: [], shoulder: true },
       ],
       row_horiz: [
         { name: "Chest-Supported DB Row", reqs: ["dumbbells", "box"], back: true, shoulder: true },
+        { name: "Hammer Strength Iso-Lateral Low Row", reqs: ["plate_loaded"], back: true, shoulder: true },
+        { name: "Hammer Strength Iso-Lateral High Row", reqs: ["plate_loaded"], back: true, shoulder: true },
+        { name: "Hammer Strength DY Row (Underhand)", reqs: ["plate_loaded"], back: true, shoulder: true },
+        { name: "Plate-Loaded Chest-Supported Row", reqs: ["plate_loaded"], back: true, shoulder: true },
         { name: "Single-Arm DB Row", reqs: ["dumbbells"], back: true, shoulder: true },
         { name: "Seated Cable Row (neutral)", reqs: ["cables"], back: true, shoulder: true },
         { name: "Inverted Row (bar/table)", reqs: ["pullup"], back: true, shoulder: true },
@@ -1567,6 +1617,9 @@ h1, h2, h3, p { margin: 0; }
       ],
       chest_acc: [
         { name: "Incline DB Fly / Press", reqs: ["dumbbells", "box"], shoulder: true },
+        { name: "Hammer Strength Incline Press", reqs: ["plate_loaded"], shoulder: true },
+        { name: "Hammer Strength Decline Press", reqs: ["plate_loaded"], shoulder: true },
+        { name: "Hammer Strength Wide Chest Press", reqs: ["plate_loaded"], shoulder: true },
         { name: "DB Floor Press / Fly", reqs: ["dumbbells"], shoulder: true },
         { name: "Cable Chest Fly", reqs: ["cables"], shoulder: true },
         { name: "Banded Push-Up / Fly", reqs: ["bands"], shoulder: true },
@@ -1581,12 +1634,14 @@ h1, h2, h3, p { margin: 0; }
       rear_delt: [
         { name: "Cable Face Pulls", reqs: ["cables"], shoulder: true },
         { name: "DB Bent-Over Rear Delt Fly", reqs: ["dumbbells"], shoulder: true },
+        { name: "Plate-Loaded Shrug Machine", reqs: ["plate_loaded"], back: true, shoulder: true },
         { name: "Band Pull-Aparts", reqs: ["bands"], shoulder: true },
         { name: "Prone W-Raise Squeeze (BW)", reqs: [], shoulder: true },
       ],
       tricep: [
         { name: "Cable Rope Pushdown", reqs: ["cables"], shoulder: true },
         { name: "DB Skull Crushers / Floor Ext", reqs: ["dumbbells"], shoulder: true },
+        { name: "Hammer Strength Seated Dip", reqs: ["plate_loaded"] },
         { name: "Banded Triceps Pushdown", reqs: ["bands"], shoulder: true },
         { name: "Diamond / Close-Grip Push-Ups", reqs: [], shoulder: true },
       ],
@@ -1642,11 +1697,12 @@ h1, h2, h3, p { margin: 0; }
         db_rdl: { name: "Heavy DB Romanian Deadlift", reqs: ["dumbbells"], ratio: 0.42, base: "deadlift", stype: "dl" },
       },
       mePress: {
-        bench:   { name: "Pause Competition Bench", reqs: ["barbell"], ratio: 0.94, base: "bench", stype: "up" },
-        cg:      { name: "Close-Grip Barbell Bench", reqs: ["barbell"], ratio: 0.92, base: "bench", stype: "up" },
-        floor:   { name: "Floor Press (Barbell)", reqs: ["barbell"], ratio: 0.90, base: "bench", stype: "up" },
-        incline: { name: "Incline Barbell Bench (30°)", reqs: ["barbell", "box"], ratio: 0.82, base: "bench", stype: "up" },
-        db:      { name: "Flat DB Bench Press", reqs: ["dumbbells", "box"], ratio: 0.80, base: "bench", stype: "up" },
+        bench:       { name: "Pause Competition Bench", reqs: ["barbell"], ratio: 0.94, base: "bench", stype: "up" },
+        cg:          { name: "Close-Grip Barbell Bench", reqs: ["barbell"], ratio: 0.92, base: "bench", stype: "up" },
+        floor:       { name: "Floor Press (Barbell)", reqs: ["barbell"], ratio: 0.90, base: "bench", stype: "up" },
+        incline:     { name: "Incline Barbell Bench (30°)", reqs: ["barbell", "box"], ratio: 0.82, base: "bench", stype: "up" },
+        plate_press: { name: "Hammer Strength Iso-Lateral Chest Press", reqs: ["plate_loaded"], ratio: 0.90, base: "bench", stype: "up" },
+        db:          { name: "Flat DB Bench Press", reqs: ["dumbbells", "box"], ratio: 0.80, base: "bench", stype: "up" },
       },
     };
 
@@ -1714,7 +1770,7 @@ h1, h2, h3, p { margin: 0; }
 
               const cand = pickCandidate(targetPat, equipSet, jf, prefOverride);
               if (!cand || cand.name === ex.name) continue;
-              const reason = prefReason || (missing.length ? `missing ${missing.join(", ")}` : jointHit);
+              const reason = prefReason || (missing.length ? `missing ${missing.map(equipShortLabel).join(", ")}` : jointHit);
               changes.push({ ex, weekNum: w.week, dayName: d.name, from: ex.name, to: cand.name, cand, reason });
             }
           }
@@ -1864,6 +1920,10 @@ h1, h2, h3, p { margin: 0; }
           "Chest-Supported T-Bar Row", "Chest-Supported DB Row", "Seal Row",
           "Single-Arm DB Row", "Kroc Row", "Meadows Row / Landmine Row",
           "Inverted Row", "Machine Row", "Banded Seated Row",
+          "Hammer Strength Iso-Lateral High Row", "Hammer Strength Iso-Lateral Low Row",
+          "Hammer Strength DY Row (Underhand)", "Hammer Strength Iso-Lateral Row (Neutral)",
+          "Plate-Loaded Chest-Supported Row", "Hammer Strength Iso-Lateral Front Pulldown",
+          "Hammer Strength Iso-Lateral Wide Pulldown", "Plate-Loaded Pullover Machine",
           "Weighted Pull-Ups", "Chin-Ups", "Wide-Grip Lat Pulldown",
           "Neutral-Grip Lat Pulldown", "Single-Arm Cable Pulldown",
           "Straight-Arm Cable Pulldown", "DB Pullover"
@@ -1877,6 +1937,9 @@ h1, h2, h3, p { margin: 0; }
           "Floor Press (Barbell)", "Incline Barbell Bench (30°)", "1-Board / Pin Press",
           "Swiss Bar Bench Press", "Flat Dumbbell Bench Press", "Incline DB Bench Press",
           "Low-Incline DB Press (15°)", "Machine / Hammer Strength Chest Press",
+          "Hammer Strength Iso-Lateral Chest Press", "Hammer Strength Incline Press",
+          "Hammer Strength Decline Press", "Hammer Strength Super Incline Press",
+          "Hammer Strength Wide Chest Press", "Plate-Loaded Converging Chest Press",
           "Smith Machine Bench Press", "Weighted Dips (chest lean)",
           "Cable Chest Fly (mid)", "Low-to-High Cable Fly", "Incline DB Fly",
           "Pec Deck / Machine Fly", "Weighted / Deficit Push-Ups"
@@ -1888,9 +1951,12 @@ h1, h2, h3, p { margin: 0; }
         extras: [
           "Standing Barbell OHP", "Seated Barbell OHP", "Seated DB Overhead Press",
           "Standing DB Overhead Press", "Push Press (Barbell)", "Z-Press",
-          "Arnold Press (DB)", "Machine Shoulder Press", "Landmine Press",
-          "Single-Arm KB Press", "DB Lateral Raise", "Cable Lateral Raise",
-          "Machine Lateral Raise", "Leaning Cable Lateral Raise", "DB Upright Row"
+          "Arnold Press (DB)", "Machine Shoulder Press",
+          "Hammer Strength Iso-Lateral Shoulder Press", "Plate-Loaded Overhead Press",
+          "Plate-Loaded Jammer Press", "Plate-Loaded Lateral Raise",
+          "Landmine Press", "Single-Arm KB Press", "DB Lateral Raise",
+          "Cable Lateral Raise", "Machine Lateral Raise", "Leaning Cable Lateral Raise",
+          "DB Upright Row"
         ],
       },
       rear_delts: {
@@ -1900,7 +1966,8 @@ h1, h2, h3, p { margin: 0; }
           "Cable Face Pulls", "Band Pull-Aparts", "Reverse Pec Deck",
           "Chest-Supported Rear Delt Fly", "Bent-Over DB Rear Delt Fly",
           "Rear Delt Cable Cross-Pull", "Incline Y-T-W Raise",
-          "Barbell Shrug", "Dumbbell Shrug", "Trap Bar Shrug"
+          "Barbell Shrug", "Dumbbell Shrug", "Trap Bar Shrug",
+          "Plate-Loaded Shrug Machine"
         ],
       },
       triceps: {
@@ -1910,6 +1977,7 @@ h1, h2, h3, p { margin: 0; }
           "Cable Rope Pushdown", "V-Bar Cable Pushdown", "Straight-Bar Pushdown",
           "Overhead Cable Triceps Ext", "EZ-Bar Skull Crushers", "DB Skull Crushers",
           "Rolling DB Triceps Ext", "JM Press", "Close-Grip Bench Press",
+          "Hammer Strength Seated Dip", "Plate-Loaded Triceps Extension",
           "Weighted Parallel Dips", "Close-Grip Push-Ups", "Dumbbell Kickback"
         ],
       },
@@ -2205,6 +2273,9 @@ h1, h2, h3, p { margin: 0; }
         { name: "Floor Press (Barbell)", tag: "Chest/Tri", comp: true, base: "bench", stype: "up", ratio: 0.90 },
         { name: "Incline DB Bench Press", tag: "Upper Chest" },
         { name: "Flat Dumbbell Bench Press", tag: "Chest" },
+        { name: "Hammer Strength Iso-Lateral Chest Press", tag: "Chest" },
+        { name: "Hammer Strength Incline Press", tag: "Upper Chest" },
+        { name: "Hammer Strength Decline Press", tag: "Lower Chest" },
         { name: "Cable Chest Fly (mid)", tag: "Chest Iso" },
         { name: "Low-to-High Cable Fly", tag: "Upper Chest" },
         { name: "Weighted / Deficit Push-Ups", tag: "Chest" },
@@ -2215,6 +2286,9 @@ h1, h2, h3, p { margin: 0; }
         { name: "Pendlay Row", tag: "Back Power", comp: true, base: "row", stype: "up", ratio: 0.95 },
         { name: "Weighted Pull-Ups", tag: "Lats", comp: true, base: "row", stype: "up", ratio: 1.15 },
         { name: "Seated Cable Row (neutral)", tag: "Mid-Back" },
+        { name: "Hammer Strength Iso-Lateral Low Row", tag: "Lats / Mid-Back" },
+        { name: "Hammer Strength DY Row (Underhand)", tag: "Lats" },
+        { name: "Hammer Strength Iso-Lateral Front Pulldown", tag: "Lats" },
         { name: "Chest-Supported DB Row", tag: "Upper Back" },
         { name: "Neutral-Grip Lat Pulldown", tag: "Lats" },
         { name: "Single-Arm DB Row", tag: "Lats" },
@@ -2223,10 +2297,12 @@ h1, h2, h3, p { margin: 0; }
       ],
       upper_back: [
         { name: "Chest-Supported T-Bar Row", tag: "Upper Back", comp: true, base: "row", stype: "up", ratio: 1.00 },
+        { name: "Hammer Strength Iso-Lateral High Row", tag: "Upper Back" },
         { name: "Seal Row / Wide Row", tag: "Upper Back" },
         { name: "Cable Face Pulls", tag: "Rear Delts" },
         { name: "Band Pull-Aparts", tag: "Rear Delts" },
         { name: "Reverse Pec Deck", tag: "Rear Delts" },
+        { name: "Plate-Loaded Shrug Machine", tag: "Traps" },
         { name: "Dumbbell Shrug (2s hold)", tag: "Traps" },
         { name: "Incline Y-T-W Raise", tag: "Scap Control" },
       ],
@@ -2234,6 +2310,7 @@ h1, h2, h3, p { margin: 0; }
         { name: "Standing Barbell OHP", tag: "Shoulders", comp: true, base: "ohp", stype: "up", ratio: 1.00 },
         { name: "Push Press (Barbell)", tag: "Delt Power", comp: true, base: "ohp", stype: "up", ratio: 1.18 },
         { name: "Seated DB Overhead Press", tag: "Shoulders", comp: true, base: "ohp", stype: "up", ratio: 0.82 },
+        { name: "Hammer Strength Iso-Lateral Shoulder Press", tag: "Shoulders" },
         { name: "Arnold Press (DB)", tag: "Delts" },
         { name: "DB Lateral Raise", tag: "Side Delts" },
         { name: "Cable Lateral Raise", tag: "Side Delts" },
@@ -2251,6 +2328,7 @@ h1, h2, h3, p { margin: 0; }
       triceps: [
         { name: "Close-Grip Bench Press", tag: "Tri / Chest", comp: true, base: "bench", stype: "up", ratio: 0.92 },
         { name: "Weighted Parallel Dips", tag: "Tri / Chest", comp: true, base: "bench", stype: "up", ratio: 0.95 },
+        { name: "Hammer Strength Seated Dip", tag: "Triceps" },
         { name: "JM Press (EZ-Bar)", tag: "Lockout" },
         { name: "EZ-Bar Skull Crushers", tag: "Triceps" },
         { name: "Cable Rope Pushdown", tag: "Triceps" },
@@ -4317,6 +4395,8 @@ h1, h2, h3, p { margin: 0; }
       { term: "RFESS", cat: "Lifts & Gear", full: "Rear-Foot-Elevated Split Squat", desc: "Technical name for a Bulgarian Split Squat (back foot resting on a bench)." },
       { term: "GHR", cat: "Lifts & Gear", full: "Glute-Ham Raise", desc: "Machine exercise combining hip extension and knee flexion to hammer hamstrings and glutes." },
       { term: "JM Press", cat: "Lifts & Gear", full: "JM Blakley Press", desc: "Hybrid close-grip bench / skull crusher designed to build massive triceps lockout strength." },
+      { term: "Iso-Lat", cat: "Lifts & Gear", full: "Iso-Lateral (Independent Arms)", desc: "Plate-loaded machine (e.g., Hammer Strength) where left and right arms move independently to fix imbalances." },
+      { term: "DY Row", cat: "Lifts & Gear", full: "Dorian Yates Underhand Row", desc: "Plate-loaded row using an underhand/supinated grip pulling elbows low toward the hips to hammer the lats." },
       { term: "Ext", cat: "Lifts & Gear", full: "Extension", desc: "Straightening a joint (e.g., Leg Extension, Back Extension, Triceps Extension)." },
       { term: "RKC", cat: "Lifts & Gear", full: "Russian Kettlebell Challenge", desc: "High-tension plank actively pulling elbows toward toes and squeezing glutes/abs hard." },
       { term: "Y-T-W", cat: "Lifts & Gear", full: "Y-T-W Raises", desc: "Three light incline arm raises forming Y, T, and W shapes for rear delts and shoulder health." },
@@ -4736,7 +4816,7 @@ h1, h2, h3, p { margin: 0; }
               <div class="font-medium text-xs">${esc(c.name)}</div>
               <div class="text-xs text-[var(--muted-foreground)]">${esc(c.subLabel)}${c.ratio && c.base ? ` · ${Math.round(c.ratio * 100)}% of ${BASE_LIFTS[c.base]?.label || "base"}` : " · RPE-based"}</div>
             </div>
-            <span class="shrink-0 px-1.5 py-0.5 rounded text-xs font-medium ${c.eqOk ? "soft-badge-success" : "soft-badge-warning"}">${c.eqOk ? "In Gym" : `Needs ${esc(c.missing[0] || "gear")}`}</span>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-xs font-medium ${c.eqOk ? "soft-badge-success" : "soft-badge-warning"}">${c.eqOk ? "In Gym" : `Needs ${esc(equipShortLabel(c.missing[0] || "gear"))}`}</span>
           </button>`).join("");
       };
 
