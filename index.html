@@ -803,7 +803,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-csv" class="menu-item-btn">Export CSV (Sheets)</button>
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v8</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v9</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -1355,32 +1355,73 @@ h1, h2, h3, p { margin: 0; }
     function detectPattern(ex) {
       const n = (ex.name || "").toLowerCase();
       const t = (ex.tag || "").toLowerCase();
+
+      // Dynamic Effort & Max Effort tags first
       if (t.includes("speed squat") || (n.includes("box squat") && ex.zone && ["explosive","speed_strength","strength_speed"].includes(ex.zone))) return "de_squat";
-      if (t.includes("speed pull") || (n.includes("speed deadlift") || n.includes("speed pull"))) return "de_pull";
+      if (t.includes("speed pull") || n.includes("speed deadlift") || n.includes("speed pull")) return "de_pull";
       if (t.includes("speed bench") || n.includes("speed bench")) return "de_bench";
       if (t.includes("me squat") || (n.includes("back squat") && t.includes("peak"))) return "me_squat";
       if (t.includes("me deadlift") || t.includes("dl peak")) return "me_hinge";
       if (t.includes("me press")) return "me_press";
-      if (t.includes("ohp peak") || n.includes("overhead press") || n.includes("push press") || n.includes("z-press") || n.includes("arnold")) return "ohp";
-      if (n.includes("hip thrust") || n.includes("glute bridge") || n.includes("kas glute") || n.includes("pull-through") || n.includes("abductor") || n.includes("monster walk")) return "glute_acc";
-      if (n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back extension") || n.includes("kb clean")) return "hinge_acc";
-      if (n.includes("hamstring curl") || n.includes("glute-ham") || n.includes("nordic") || n.includes("stability curl")) return "ham_iso";
-      if (n.includes("bulgarian") || n.includes("lunge") || n.includes("step-up") || n.includes("split squat") || n.includes("curtsy") || n.includes("skater")) return "unilat";
-      if (n.includes("hack squat") || n.includes("belt squat") || n.includes("leg press") || n.includes("leg extension") || n.includes("sissy") || n.includes("spanish squat") || n.includes("goblet") || n.includes("front squat") || n.includes("pause back squat") || n.includes("high-bar") || n.includes("safety bar") || n.includes("wall sit")) return "quad_acc";
-      if (n.includes("calf")) return "calf";
-      if (n.includes("pull-up") || n.includes("chin-up") || n.includes("pulldown") || n.includes("pullover")) return "pull_vert";
-      if (n.includes("row")) return "row_horiz";
-      if (n.includes("dip")) return "tricep";
-      if (n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("push-up") || n.includes("db press") || n.includes("dumbbell bench") || n.includes("incline db") || n.includes("floor press")) return "chest_acc";
+      if (t.includes("ohp peak")) return "ohp";
+
+      // Conditioning / Mobility / Flush (before "walk" or "press" catches them)
+      if (n.includes("clean & press") || n.includes("kb clean") && t.includes("cond") || n.includes("sled") || n.includes("prowler") || n.includes("swing") || n.includes("bike") || n.includes("rower") || n.includes("row erg") || n.includes("skierg") || n.includes("battle rope") || n.includes("rope") && !n.includes("pushdown") && !n.includes("crunch") && !n.includes("ext") && !n.includes("curl") || n.includes("burpee") || n.includes("slam") || n.includes("mountain climber") || n.includes("thruster") || n.includes("shadowbox") || n.includes("jump rope") || n.includes("box jump") || n.includes("broad jump") || n.includes("jump squat") || n.includes("split-squat jump") || n.includes("treadmill walk") || n.includes("zone 2") || n.includes("incline walk") || n.includes("90/90") || n.includes("couch stretch") || n.includes("mobility") || n.includes("complex")) return "cond";
+
+      // Core (check before "walk"/"hold"/"row" fallthroughs)
+      if (n.includes("carry") || n.includes("march") || n.includes("waiter") || n.includes("farmer") || n.includes("rack walk") || n.includes("kb walk") || t.includes("carry")) return "core_carry";
+      if (n.includes("pallof") || n.includes("anti-rot") || n.includes("woodchop") || n.includes("chop") || n.includes("russian twist") || n.includes("bird-dog") || n.includes("renegade") || n.includes("plank drag") || n.includes("shoulder tap") || n.includes("tall-kneeling") || t.includes("anti-rot")) return "core_rot";
+      if (n.includes("leg raise") || n.includes("knee raise") || n.includes("toes-to-bar") || n.includes("garhammer") || n.includes("crunch") || n.includes("sit-up") || n.includes("bicycle") || t.includes("flex")) return "core_flex";
+      if (n.includes("ab wheel") || n.includes("rollout") || n.includes("plank") || n.includes("deadbug") || n.includes("hollow") || n.includes("bodysaw") || n.includes("stir-the-pot") || n.includes("pike") || t.includes("anti-ext")) return "core_ext";
+
+      // Overhead / Shoulders (check before bench/press)
+      if (n.includes("ohp") || n.includes("overhead press") || n.includes("military press") || n.includes("shoulder press") || n.includes("push press") || n.includes("z-press") || n.includes("arnold") || n.includes("landmine press") || n.includes("high-incline") && n.includes("45")) return "ohp";
       if (n.includes("lateral raise") || n.includes("upright row") || n.includes("front raise")) return "lat_delt";
+
+      // Glutes, Posterior Chain & Hamstrings
+      if (n.includes("hip thrust") || n.includes("glute bridge") || n.includes("kas glute") || n.includes("pull-through") || n.includes("abductor") || n.includes("monster walk") || n.includes("glute kickback")) return "glute_acc";
+      if (n.includes("hamstring curl") || n.includes("ham curl") || n.includes("leg curl") || n.includes("glute-ham") || n.includes("ghr") || n.includes("nordic") || n.includes("stability curl")) return "ham_iso";
+      if (n.includes("rdl") || n.includes("romanian") || n.includes("stiff-leg") || n.includes("good morning") || n.includes("back ext") || n.includes("reverse hyper") || n.includes("hyperextension") || n.includes("kb clean") || n.includes("suitcase deadlift") || n.includes("deadlift") || n.includes("block pull") || n.includes("rack pull") || n.includes("trap bar")) {
+        if (t.includes("me deadlift") || t.includes("dl peak")) return "me_hinge";
+        return "hinge_acc";
+      }
+
+      // Unilateral Lower & Quads / Squat machines (includes Pendulum, Hack, V-Squat, Raised-Heel, Zercher, Smith, Adductor)
+      if (n.includes("bulgarian") || n.includes("lunge") || n.includes("step-up") || n.includes("split squat") || n.includes("curtsy") || n.includes("skater")) return "unilat";
+      if (n.includes("pendulum") || n.includes("hack") || n.includes("v-squat") || n.includes("belt squat") || n.includes("smith machine squat") || n.includes("zercher squat") || n.includes("leg press") || n.includes("leg extension") || n.includes("sissy") || n.includes("spanish squat") || n.includes("goblet") || n.includes("front squat") || n.includes("pause squat") || n.includes("pause back squat") || n.includes("high-bar") || n.includes("safety bar") || n.includes("ssb") || n.includes("box squat") || n.includes("back squat") || n.includes("wall sit") || n.includes("adductor") || n.includes("squat")) return "quad_acc";
+      if (n.includes("calf")) return "calf";
+
+      // Back — Vertical Pull & Horizontal Row
+      if (n.includes("pull-up") || n.includes("chin-up") || n.includes("pulldown") || n.includes("pullover")) return "pull_vert";
+      if (n.includes("pendlay") || n.includes("yates") || n.includes("meadows") || n.includes("seal row") || n.includes("kroc") || n.includes("t-bar") || n.includes("row")) return "row_horiz";
+
+      // Rear Delts & Traps
       if (n.includes("face pull") || n.includes("pull-apart") || n.includes("rear delt") || n.includes("reverse pec") || n.includes("y-t-w") || n.includes("shrug")) return "rear_delt";
-      if (n.includes("jm press") || n.includes("skull crusher") || n.includes("tricep") || n.includes("pushdown") || n.includes("kickback") || n.includes("overhead") && n.includes("ext")) return "tricep";
+
+      // Arms (check before "incline db" / "bench" so Incline DB Curl & Bench Dips classify properly!)
       if (n.includes("curl")) return "bicep";
-      if (n.includes("carry") || n.includes("march") || n.includes("waiter")) return "core_carry";
-      if (n.includes("pallof") || n.includes("anti-rot") || n.includes("woodchop") || n.includes("twist") || n.includes("bird-dog") || n.includes("chop") || n.includes("renegade") || n.includes("plank drag") || n.includes("shoulder tap")) return "core_rot";
-      if (n.includes("leg raise") || n.includes("knee raise") || n.includes("toes-to-bar") || n.includes("garhammer") || n.includes("crunch") || n.includes("bicycle")) return "core_flex";
-      if (n.includes("ab wheel") || n.includes("plank") || n.includes("deadbug") || n.includes("hollow") || n.includes("bodysaw") || n.includes("stir-the-pot") || n.includes("pike")) return "core_ext";
-      if (n.includes("sled") || n.includes("prowler") || n.includes("swing") || n.includes("bike") || n.includes("row erg") || n.includes("skierg") || n.includes("rope") || n.includes("jump") || n.includes("burpee") || n.includes("slam") || n.includes("mountain") || n.includes("thruster") || n.includes("shadowbox")) return "cond";
+      if (n.includes("dip") || n.includes("jm press") || n.includes("skull crusher") || n.includes("tricep") || n.includes("pushdown") || n.includes("kickback") || (n.includes("rolling") && n.includes("ext")) || (n.includes("overhead") && n.includes("ext"))) return "tricep";
+
+      // Chest / Horizontal Press (incl. Bench, Board, Pin, Slingshot, Incline Press)
+      if (n.includes("bench") || n.includes("chest press") || n.includes("board press") || n.includes("1-board") || n.includes("2-board") || n.includes("pin press") || n.includes("slingshot") || n.includes("floor press") || n.includes("fly") || n.includes("pec deck") || n.includes("crossover") || n.includes("push-up") || n.includes("db press") || n.includes("dumbbell press") || n.includes("incline barbell") || n.includes("incline db") || n.includes("incline bench")) return "chest_acc";
+
+      // Tag-based smart fallbacks so custom/abbreviated lifts NEVER lose their muscle group!
+      if (t.includes("quad") || t.includes("squat")) return "quad_acc";
+      if (t.includes("ham")) return "ham_iso";
+      if (t.includes("glute")) return "glute_acc";
+      if (t.includes("hinge") || t.includes("posterior") || t.includes("deadlift")) return "hinge_acc";
+      if (t.includes("uni")) return "unilat";
+      if (t.includes("calf") || t.includes("calves")) return "calf";
+      if (t.includes("chest")) return "chest_acc";
+      if (t.includes("lat") || t.includes("width")) return "pull_vert";
+      if (t.includes("back") || t.includes("thick")) return "row_horiz";
+      if (t.includes("rear delt") || t.includes("trap")) return "rear_delt";
+      if (t.includes("shoulder") || t.includes("delt")) return "lat_delt";
+      if (t.includes("tri")) return "tricep";
+      if (t.includes("bi") || t.includes("forearm") || t.includes("arm")) return "bicep";
+      if (t.includes("core") || t.includes("ab")) return "core_ext";
+      if (t.includes("cond") || t.includes("metabolic") || t.includes("flush") || t.includes("mobility")) return "cond";
+
       return "general";
     }
 
@@ -1791,7 +1832,7 @@ h1, h2, h3, p { margin: 0; }
         label: "Quads & Lower Push",
         patterns: ["me_squat", "de_squat", "quad_acc", "unilat"],
         extras: [
-          "Leg Press", "Hack Squat", "Pendulum Squat", "Belt Squat",
+          "Leg Press", "Hack Squat", "Pendulum Squat", "Raised-Heel Pendulum Squat", "V-Squat", "Belt Squat",
           "Box Squat (parallel)", "High-Bar Back Squat", "Pause Back Squat",
           "Front Squat (Barbell)", "Safety Bar (SSB) Squat", "Bulgarian Split Squat (DB)",
           "Walking Lunges (DB)", "Reverse Lunge (DB)", "Weighted Box Step-Up",
@@ -1940,6 +1981,17 @@ h1, h2, h3, p { margin: 0; }
       return null;
     }
 
+    function _isCleanExerciseLabel(nm) {
+      if (!nm) return false;
+      const s = nm.trim();
+      if (s.length < 4) return false;
+      if (s.includes(")") && !s.includes("(")) return false;
+      if (s.includes("(") && !s.includes(")")) return false;
+      const badSingle = new Set(["wide", "neutral", "floor", "pause", "board", "seated", "single-arm", "hammer", "trx", "band", "close-grip", "standing", "incline", "flat", "heavy", "pendlay", "yates", "pendulum", "farmer's"]);
+      if (badSingle.has(s.toLowerCase())) return false;
+      return true;
+    }
+
     function getSimilarCandidates(pattern, prog, currentName = "") {
       const seen = new Set();
       const out = [];
@@ -1995,12 +2047,20 @@ h1, h2, h3, p { margin: 0; }
           if ([...kws].some((kw) => catL.includes(kw))) {
             b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => {
               const nm = raw.trim();
-              if (!nm) return;
-              const det = detectPattern({ name: nm, tag: "" });
+              if (!_isCleanExerciseLabel(nm)) return;
+              const det = detectPattern({ name: nm, tag: b.cat });
               add({ name: nm, reqs: detectReqs(nm), pattern: det }, det === pattern ? 0 : 2);
             }));
           }
         });
+      }
+
+      // Guarantee helpful recommendations even for custom/unrecognized names
+      if (!out.length) {
+        const fbGroup = (activeWorkout && activeWorkout() && activeWorkout().type && activeWorkout().type.includes("upper"))
+          ? MUSCLE_GROUP_INFO.chest_push
+          : MUSCLE_GROUP_INFO.quads_legs;
+        fbGroup.extras.forEach((nm) => add({ name: nm, reqs: detectReqs(nm), pattern: detectPattern({ name: nm, tag: "" }) }, 2));
       }
 
       // Sort: Available in gym FIRST, then exact sub-pattern, then sibling muscle-group alternatives
@@ -2028,8 +2088,8 @@ h1, h2, h3, p { margin: 0; }
         b.opts.forEach((grp) => grp.split(" / ").forEach((raw) => {
           const nm = raw.trim();
           const k = nm.toLowerCase();
-          if (!nm || seen.has(k)) return;
-          const pat = detectPattern({ name: nm, tag: "" });
+          if (!_isCleanExerciseLabel(nm) || seen.has(k)) return;
+          const pat = detectPattern({ name: nm, tag: b.cat });
           if (excludedPats.has(pat)) return;
           seen.add(k);
           const eqStatus = getEquipmentStatus(nm, prog);
