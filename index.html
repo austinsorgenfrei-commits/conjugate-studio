@@ -729,6 +729,35 @@ h1, h2, h3, p { margin: 0; }
     .done-row {
       background: color-mix(in srgb, var(--success) 7%, var(--card));
     }
+    .inline-timer-pill {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.65rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.65rem;
+      border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      animation: fadeUp 0.16s ease;
+    }
+    .inline-timer-pill.inline-timer-done {
+      border-color: var(--success);
+      background: color-mix(in srgb, var(--success) 16%, var(--card));
+      animation: timerPulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes timerPulse {
+      from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 35%, transparent); }
+      to   { box-shadow: 0 0 0 6px color-mix(in srgb, var(--success) 0%, transparent); }
+    }
+    .timer-mini-bar {
+      width: 4.5rem;
+      height: 0.35rem;
+      border-radius: 999px;
+      background: var(--secondary);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -792,6 +821,10 @@ h1, h2, h3, p { margin: 0; }
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
           Overview &amp; Export
         </button>
+        <button class="tab-btn" data-tab="prefs">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
       </nav>
     </div>
   </header>
@@ -806,7 +839,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v14</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v15</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -3132,6 +3165,10 @@ h1, h2, h3, p { margin: 0; }
         unit: "lbs",
         autoTimer: true,
         keepAwake: false,
+        timerSound: "subtle",
+        timerVolume: 0.45,
+        timerRepeats: 1,
+        timerVibrate: true,
         bankFilter: "All",
         bankOnlyAvail: false,
         bankOnlyFav: false,
@@ -3434,8 +3471,94 @@ h1, h2, h3, p { margin: 0; }
       if (_savedScrollY) { window.scrollTo(0, _savedScrollY); _savedScrollY = 0; }
     }
 
-    // Rest Timer (Train tab) + Auto-Start Parser
-    let timer = { total: 60, left: 60, running: false, handle: null };
+    // Timer Notifier Presets (Web Audio API — works 100% offline, zero external files)
+    const TIMER_SOUND_PRESETS = [
+      { key: "subtle",       label: "Subtle Chime",  badge: "Current",  desc: "Single gentle soft tone (0.35s)" },
+      { key: "double",       label: "Double Beep",   badge: "Balanced", desc: "Two crisp gym beeps (0.75s)" },
+      { key: "loud_bell",    label: "Gym Bell",      badge: "Loud",     desc: "Bright resonant triple chime — cuts through headphones" },
+      { key: "long_alarm",   label: "Long Alarm",    badge: "Long",     desc: "Sustained 4-pulse alternating alarm (~2.8s)" },
+      { key: "vibrate_only", label: "Vibrate Only",  badge: "Discreet", desc: "Silent audio, strong vibration pulse" },
+      { key: "silent",       label: "Visual Only",   badge: "Silent",   desc: "No sound or vibration — visual flash & toast only" },
+    ];
+    let _audioCtx = null;
+    function _getAudioCtx() {
+      const AC = (typeof window !== "undefined") && (window.AudioContext || window.webkitAudioContext);
+      if (!AC) return null;
+      if (!_audioCtx) _audioCtx = new AC();
+      if (_audioCtx.state === "suspended") _audioCtx.resume().catch(() => {});
+      return _audioCtx;
+    }
+    function _playTone(ctx, freq, startOffset, dur, gainPeak, type = "sine") {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + startOffset);
+      g.gain.linearRampToValueAtTime(Math.max(0.001, gainPeak), ctx.currentTime + startOffset + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startOffset + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(ctx.currentTime + startOffset);
+      o.stop(ctx.currentTime + startOffset + dur + 0.02);
+    }
+    function playTimerAlert(soundKey, opts = {}) {
+      const key = soundKey || state.timerSound || "subtle";
+      const vol = Math.max(0.05, Math.min(1.0, opts.volume !== undefined ? opts.volume : Number(state.timerVolume ?? 0.45)));
+      const reps = Math.max(1, Math.min(3, Math.round(opts.repeats !== undefined ? opts.repeats : Number(state.timerRepeats ?? 1))));
+      const doVib = opts.vibrate !== undefined ? opts.vibrate : (state.timerVibrate !== false);
+
+      if (key === "silent") return;
+
+      try {
+        if (doVib && typeof navigator !== "undefined" && navigator.vibrate) {
+          if (key === "vibrate_only") navigator.vibrate([240, 100, 240, 100, 240]);
+          else if (key === "long_alarm" || key === "loud_bell") navigator.vibrate([200, 90, 200, 90, 260]);
+          else navigator.vibrate([120, 80, 120]);
+        }
+      } catch (e) {}
+
+      if (key === "vibrate_only") return;
+
+      try {
+        const ctx = _getAudioCtx();
+        if (!ctx) return;
+        let cycleOffset = 0;
+        for (let r = 0; r < reps; r++) {
+          if (key === "subtle") {
+            _playTone(ctx, 660, cycleOffset, 0.35, Math.max(0.04, vol * 0.26), "sine");
+            cycleOffset += 0.65;
+          } else if (key === "double") {
+            _playTone(ctx, 880, cycleOffset, 0.18, vol * 0.45, "triangle");
+            _playTone(ctx, 1046, cycleOffset + 0.24, 0.22, vol * 0.45, "triangle");
+            cycleOffset += 0.85;
+          } else if (key === "loud_bell") {
+            // Bright boxing/gym bell harmonic stack
+            _playTone(ctx, 1046.5, cycleOffset, 0.55, vol * 0.62, "triangle");
+            _playTone(ctx, 2093, cycleOffset, 0.38, vol * 0.25, "sine");
+            _playTone(ctx, 1046.5, cycleOffset + 0.6, 0.55, vol * 0.62, "triangle");
+            _playTone(ctx, 2093, cycleOffset + 0.6, 0.38, vol * 0.25, "sine");
+            _playTone(ctx, 1318.5, cycleOffset + 1.2, 0.7, vol * 0.68, "triangle");
+            cycleOffset += 2.2;
+          } else if (key === "long_alarm") {
+            // Sustained pulsing alternating alarm
+            [0, 0.34, 0.68, 1.02].forEach((dt, idx) => {
+              _playTone(ctx, idx % 2 === 0 ? 960 : 720, cycleOffset + dt, 0.28, vol * 0.65, "square");
+            });
+            _playTone(ctx, 1175, cycleOffset + 1.4, 0.55, vol * 0.6, "sawtooth");
+            cycleOffset += 2.35;
+          } else {
+            _playTone(ctx, 660, cycleOffset, 0.35, Math.max(0.04, vol * 0.26), "sine");
+            cycleOffset += 0.65;
+          }
+        }
+      } catch (e) {}
+    }
+    function beepTimerDone() {
+      playTimerAlert(state.timerSound || "subtle");
+    }
+
+    // Rest Timer (Train tab) + Auto-Start Parser + Inline Exercise Pop-Up State
+    let timer = { total: 60, left: 60, running: false, handle: null, exId: null, exName: "", doneFlash: false };
     function formatTime(sec) {
       const s = Math.max(0, Math.round(sec));
       const m = Math.floor(s / 60);
@@ -3460,43 +3583,61 @@ h1, h2, h3, p { margin: 0; }
       if (numOnly) return Math.min(600, Math.max(10, Number(numOnly[1])));
       return 60;
     }
-    function beepTimerDone() {
-      try {
-        if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = "sine"; o.frequency.value = 660;
-        g.gain.setValueAtTime(0.12, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); o.stop(ctx.currentTime + 0.36);
-      } catch (e) {}
-    }
     function updateTimerUI() {
+      const pctStr = `${timer.total ? (timer.left / timer.total) * 100 : 0}%`;
+      const dispStr = formatTime(timer.left);
       const disp = document.getElementById("timerDisplay");
       const bar = document.getElementById("timerBar");
       const btn = document.getElementById("timerToggleBtn");
-      if (disp) disp.textContent = formatTime(timer.left);
-      if (bar) bar.style.width = `${timer.total ? (timer.left / timer.total) * 100 : 0}%`;
+      if (disp) disp.textContent = dispStr;
+      if (bar) bar.style.width = pctStr;
       if (btn) btn.textContent = timer.running ? "Pause" : timer.left === 0 ? "Restart" : "Start";
+
+      document.querySelectorAll("[data-inline-timer-disp]").forEach((el) => {
+        el.textContent = timer.doneFlash && timer.left === 0 ? "DONE!" : dispStr;
+      });
+      document.querySelectorAll("[data-inline-timer-bar]").forEach((el) => {
+        el.style.width = pctStr;
+      });
+      document.querySelectorAll("[data-inline-timer-toggle]").forEach((el) => {
+        el.textContent = timer.running ? "Pause" : timer.left === 0 ? "Again" : "Resume";
+      });
+      document.querySelectorAll("[data-inline-timer-box]").forEach((el) => {
+        el.classList.toggle("inline-timer-done", !!timer.doneFlash && timer.left === 0);
+      });
     }
     function setTimerSeconds(sec) {
-      clearInterval(timer.handle); timer.running = false;
+      clearInterval(timer.handle); timer.running = false; timer.doneFlash = false;
       timer.total = sec; timer.left = sec;
       updateTimerUI();
     }
-    function startTimerSeconds(sec) {
+    function addTimerSeconds(delta) {
+      timer.left = Math.max(0, timer.left + delta);
+      if (timer.left > timer.total) timer.total = timer.left;
+      timer.doneFlash = false;
+      updateTimerUI();
+    }
+    function dismissInlineTimer() {
       clearInterval(timer.handle);
-      timer.total = sec; timer.left = sec; timer.running = true;
+      timer.running = false;
+      timer.exId = null;
+      timer.exName = "";
+      timer.doneFlash = false;
+      updateTimerUI();
+    }
+    function startTimerSeconds(sec, meta = {}) {
+      clearInterval(timer.handle);
+      timer.total = sec; timer.left = sec; timer.running = true; timer.doneFlash = false;
+      if (meta.exId !== undefined) timer.exId = meta.exId;
+      if (meta.exName !== undefined) timer.exName = meta.exName;
       updateTimerUI();
       timer.handle = setInterval(() => {
         timer.left--;
         if (timer.left <= 0) {
-          timer.left = 0; timer.running = false;
+          timer.left = 0; timer.running = false; timer.doneFlash = true;
           clearInterval(timer.handle);
           beepTimerDone();
-          toast("Rest complete — next set!");
+          toast(timer.exName ? `Rest complete — next set of ${timer.exName}!` : "Rest complete — next set!");
         }
         updateTimerUI();
       }, 1000);
@@ -4181,6 +4322,9 @@ h1, h2, h3, p { margin: 0; }
             <button type="button" id="btnToggleWakeLock" class="btn ${state.keepAwake ? "btn-primary" : "btn-secondary"} text-xs" style="padding:0.2rem 0.55rem" title="Keep your phone screen awake during workouts">
               ${state.keepAwake ? "✓ Screen Awake" : "Keep Awake"}
             </button>
+            <button type="button" id="btnJumpPrefs" class="btn btn-ghost text-xs" style="padding:0.2rem 0.5rem" title="Choose timer alert sound & volume">
+              Alert: ${esc((TIMER_SOUND_PRESETS.find((p) => p.key === state.timerSound) || TIMER_SOUND_PRESETS[0]).label)}
+            </button>
             <span class="text-xs text-[var(--muted-foreground)] ml-auto">Units: <strong>${uLbl}</strong></span>
           </div>
         </section>`;
@@ -4231,6 +4375,9 @@ h1, h2, h3, p { margin: 0; }
           const doneInEx = sets.filter((s) => s.done).length;
           const lastPerf = findPreviousPerformance(prog, ex.name, state.activeWeekIdx, state.activeWorkoutIdx, ex.id);
           const prCheck = getExercisePrCheck(prog, ex, state.activeWeekIdx, state.activeWorkoutIdx);
+          const exRestSec = parseRestSeconds(ex.rest) || 60;
+          const showInlineTimer = timer.exId === ex.id;
+          const pctTimer = timer.total ? (timer.left / timer.total) * 100 : 0;
 
           const setRows = sets.map((s, sIdx) => {
             const s1RM = calcEpley1RM(s.wt, s.reps);
@@ -4286,9 +4433,20 @@ h1, h2, h3, p { margin: 0; }
                     <button type="button" class="swap-btn" data-swap-ex="${bIdx}:${eIdx}" title="Swap for a similar exercise">⇄ Swap</button>
                     <button type="button" class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form diagram, cues & tutorial">How-to</button>
                     <a class="howto-btn" href="${getHowTo(ex.name, ex.tag).ytUrl}" target="_blank" rel="noopener noreferrer" title="Open video demonstration" onclick="event.stopPropagation()">▶ Video</a>
+                    <button type="button" class="btn btn-secondary text-xs" style="padding:0.18rem 0.5rem" data-start-ex-timer="${bIdx}:${eIdx}:${exRestSec}" title="Start rest timer right here">Timer ${formatTime(exRestSec)}</button>
                     ${ex.useCalc && recWt !== null ? `<button type="button" class="btn btn-secondary text-xs" style="padding:0.18rem 0.5rem" data-use-rec="${bIdx}:${eIdx}:${recWt}">Fill ${recDisp} ${uLbl}</button>` : ""}
                     ${prCheck.canUpdateMax ? `<button type="button" class="btn btn-primary text-xs" style="padding:0.18rem 0.5rem" data-update-max="${esc(prCheck.baseKey)}:${prCheck.curBest.est1RM}">↑ Update ${BASE_LIFTS[prCheck.baseKey]?.label || prCheck.baseKey} 1RM (${fmtWt(prCheck.curBest.est1RM)})</button>` : ""}
                   </div>
+                  ${showInlineTimer ? `
+                    <div class="inline-timer-pill mt-1.5 ${timer.doneFlash && timer.left === 0 ? "inline-timer-done" : ""}" data-inline-timer-box>
+                      <span class="font-mono text-sm font-semibold tabular-nums" data-inline-timer-disp>${timer.doneFlash && timer.left === 0 ? "DONE!" : formatTime(timer.left)}</span>
+                      <div class="timer-mini-bar">
+                        <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${pctTimer}%" data-inline-timer-bar></div>
+                      </div>
+                      <button type="button" class="btn btn-primary text-xs" style="padding:0.16rem 0.5rem" data-inline-timer-toggle>${timer.running ? "Pause" : timer.left === 0 ? "Again" : "Resume"}</button>
+                      <button type="button" class="btn btn-secondary text-xs" style="padding:0.16rem 0.45rem" data-inline-timer-add="15">+15s</button>
+                      <button type="button" class="btn btn-ghost text-xs" style="padding:0.16rem 0.4rem" data-inline-timer-dismiss title="Dismiss timer">×</button>
+                    </div>` : ""}
                 </div>
               </div>
 
@@ -5980,6 +6138,106 @@ h1, h2, h3, p { margin: 0; }
       };
     }
 
+    // =========================================================================
+    // VIEW 6: APP SETTINGS & TIMER NOTIFIERS
+    // =========================================================================
+    function renderPrefs() {
+      const curSound = state.timerSound || "subtle";
+      const volPct = Math.round(Number(state.timerVolume ?? 0.45) * 100);
+      const reps = Number(state.timerRepeats ?? 1);
+      const vibOn = state.timerVibrate !== false;
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Timer Alert &amp; Notifier Settings</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Choose whether rest timer alerts are subtle or louder and longer so they cut through gym noise or headphones. Works 100% offline.</p>
+            </div>
+            <button type="button" id="btnPreviewTimerAlert" class="btn btn-primary text-xs">▶ Preview Alert</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${TIMER_SOUND_PRESETS.map((p) => {
+              const sel = curSound === p.key;
+              return `
+                <div class="equip-card ${sel ? "selected" : ""} justify-between" data-timer-sound="${p.key}" role="button" tabindex="0">
+                  <div class="flex items-start gap-2 min-w-0 flex-1">
+                    <input type="radio" name="timerSound" class="mt-0.5 w-4 h-4 accent-[var(--primary)] shrink-0 pointer-events-none" ${sel ? "checked" : ""} />
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-semibold text-xs">${esc(p.label)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-xs ${p.key === "loud_bell" || p.key === "long_alarm" ? "soft-badge-warning" : "soft-badge-primary"}">${esc(p.badge)}</span>
+                      </div>
+                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(p.desc)}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-secondary text-xs shrink-0" style="padding:0.2rem 0.5rem" data-test-sound="${p.key}" title="Test ${esc(p.label)}">Test</button>
+                </div>`;
+            }).join("")}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-[var(--border)]">
+            <label class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium">Alert Volume</span>
+                <span id="timerVolLabel" class="font-mono tabular-nums text-[var(--muted-foreground)]">${volPct}%</span>
+              </div>
+              <input type="range" id="rngTimerVol" min="5" max="100" step="5" value="${volPct}" class="w-full accent-[var(--primary)]" />
+              <p class="text-xs text-[var(--muted-foreground)]">Higher values push louder tones like Gym Bell &amp; Long Alarm.</p>
+            </label>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium">Repeat Pattern</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[1, 2, 3].map((n) => `
+                  <button type="button" class="btn ${reps === n ? "btn-primary" : "btn-secondary"} text-xs" data-timer-repeats="${n}">${n}×${n === 1 ? " Once" : n === 2 ? " Twice" : " Triple"}</button>`).join("")}
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">Repeat the alert cycle back-to-back for longer reminders.</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium">Vibration</div>
+              <label class="inline-flex items-center gap-2 text-xs cursor-pointer pt-1">
+                <input type="checkbox" id="chkTimerVibrate" class="w-4 h-4 accent-[var(--primary)]" ${vibOn ? "checked" : ""} />
+                Vibrate when timer finishes (where supported)
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="font-semibold text-base">Workout Preferences</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Quick access to your general training controls (saved on this device).</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" id="btnPrefsAutoTimer" class="equip-card ${state.autoTimer ? "selected" : ""} text-left">
+              <div>
+                <div class="font-semibold text-xs">${state.autoTimer ? "✓ " : ""}Auto-Start Rest Timer</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Pops up right next to the exercise when you check off a set</div>
+              </div>
+            </button>
+            <button type="button" id="btnPrefsWakeLock" class="equip-card ${state.keepAwake ? "selected" : ""} text-left">
+              <div>
+                <div class="font-semibold text-xs">${state.keepAwake ? "✓ " : ""}Keep Screen Awake</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Prevents phone screen lock while in Train &amp; Log</div>
+              </div>
+            </button>
+            <div class="equip-card justify-between">
+              <div>
+                <div class="font-semibold text-xs">Weight Units</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Display &amp; enter weights in ${unitLabel()}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="btn ${state.unit === "lbs" ? "btn-primary" : "btn-secondary"} text-xs" style="padding:0.2rem 0.55rem" data-set-unit="lbs">lbs</button>
+                <button type="button" class="btn ${state.unit === "kg" ? "btn-primary" : "btn-secondary"} text-xs" style="padding:0.2rem 0.55rem" data-set-unit="kg">kg</button>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    }
+
     function render() {
       renderHeader();
       const root = document.getElementById("appRoot");
@@ -5988,6 +6246,7 @@ h1, h2, h3, p { margin: 0; }
       else if (state.activeTab === "equipment") root.innerHTML = renderEquipment();
       else if (state.activeTab === "settings") root.innerHTML = renderSettings();
       else if (state.activeTab === "bank") root.innerHTML = renderBank();
+      else if (state.activeTab === "prefs") root.innerHTML = renderPrefs();
       else root.innerHTML = renderOverview();
       bindEvents();
       syncWakeLock();
@@ -6544,6 +6803,81 @@ h1, h2, h3, p { margin: 0; }
         render();
         toast(state.keepAwake ? "Keeping screen awake during workouts" : "Screen Wake Lock turned off");
       };
+      const jumpPrefsBtn = document.getElementById("btnJumpPrefs");
+      if (jumpPrefsBtn) jumpPrefsBtn.onclick = () => { state.activeTab = "prefs"; saveState(); render(); };
+
+      // Inline per-exercise timer controls
+      document.querySelectorAll("[data-start-ex-timer]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei, secStr] = btn.dataset.startExTimer.split(":");
+          const ex = activeWorkout().blocks[Number(bi)].exercises[Number(ei)];
+          startTimerSeconds(Number(secStr) || 60, { exId: ex.id, exName: ex.name });
+          render();
+        };
+      });
+      document.querySelectorAll("[data-inline-timer-toggle]").forEach((btn) => {
+        btn.onclick = () => toggleTimer();
+      });
+      document.querySelectorAll("[data-inline-timer-add]").forEach((btn) => {
+        btn.onclick = () => addTimerSeconds(Number(btn.dataset.inlineTimerAdd) || 15);
+      });
+      document.querySelectorAll("[data-inline-timer-dismiss]").forEach((btn) => {
+        btn.onclick = () => { dismissInlineTimer(); render(); };
+      });
+
+      // App Settings & Timer Notifier tab bindings
+      document.querySelectorAll("[data-timer-sound]").forEach((card) => {
+        card.onclick = (e) => {
+          if (e.target.closest("[data-test-sound]")) return;
+          state.timerSound = card.dataset.timerSound;
+          saveState();
+          playTimerAlert(state.timerSound);
+          render();
+        };
+      });
+      document.querySelectorAll("[data-test-sound]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          playTimerAlert(btn.dataset.testSound);
+          toast(`Testing "${(TIMER_SOUND_PRESETS.find((p) => p.key === btn.dataset.testSound) || {}).label || btn.dataset.testSound}"`);
+        };
+      });
+      const rngVol = document.getElementById("rngTimerVol");
+      if (rngVol) rngVol.oninput = () => {
+        state.timerVolume = Number(rngVol.value) / 100;
+        const lbl = document.getElementById("timerVolLabel");
+        if (lbl) lbl.textContent = `${rngVol.value}%`;
+        saveState();
+      };
+      document.querySelectorAll("[data-timer-repeats]").forEach((btn) => {
+        btn.onclick = () => {
+          state.timerRepeats = Number(btn.dataset.timerRepeats);
+          saveState(); render();
+        };
+      });
+      const vibChk = document.getElementById("chkTimerVibrate");
+      if (vibChk) vibChk.onchange = () => {
+        state.timerVibrate = vibChk.checked;
+        saveState();
+      };
+      const prevAlert = document.getElementById("btnPreviewTimerAlert");
+      if (prevAlert) prevAlert.onclick = () => {
+        playTimerAlert(state.timerSound || "subtle");
+        toast("Playing current timer alert");
+      };
+      const prefsAuto = document.getElementById("btnPrefsAutoTimer");
+      if (prefsAuto) prefsAuto.onclick = () => {
+        state.autoTimer = !state.autoTimer;
+        saveState(); render();
+      };
+      const prefsWake = document.getElementById("btnPrefsWakeLock");
+      if (prefsWake) prefsWake.onclick = async () => {
+        if (!("wakeLock" in navigator)) { toast("Screen Wake Lock isn't supported in this browser", "warn"); return; }
+        state.keepAwake = !state.keepAwake;
+        saveState();
+        await syncWakeLock();
+        render();
+      };
 
       // Session Readiness & Notes
       document.querySelectorAll("[data-day-readiness]").forEach((btn) => {
@@ -6658,7 +6992,7 @@ h1, h2, h3, p { margin: 0; }
             if (prInfo.isPr) toast(`★ New PR on ${ex.name}: Est. 1RM ${fmtWt(prInfo.curBest.est1RM)}!`);
             if (state.autoTimer) {
               const sec = parseRestSeconds(ex.rest);
-              if (sec && sec > 0) startTimerSeconds(sec);
+              if (sec && sec > 0) startTimerSeconds(sec, { exId: ex.id, exName: ex.name });
             }
           }
           render();
