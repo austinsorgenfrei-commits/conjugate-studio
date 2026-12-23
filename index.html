@@ -804,7 +804,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v11</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version v12</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -1470,7 +1470,7 @@ h1, h2, h3, p { margin: 0; }
       const isPlateLoaded = n.includes("plate-loaded") || n.includes("plate loaded") || n.includes("hammer strength") || n.includes("iso-lateral") || n.includes("iso lateral") || n.includes("dy row") || n.includes("super incline") || n.includes("converging chest") || n.includes("jammer") || n.includes("chest-supported t-bar") || n.includes("t-bar row") || n.includes("leverage");
       if (isPlateLoaded) reqs.add("plate_loaded");
       if (n.includes("ssb") || n.includes("safety bar") || n.includes("cambered") || n.includes("trap bar") || n.includes("swiss bar") || n.includes("board") || n.includes("slingshot")) reqs.add("specialty");
-      if (n.includes("barbell") || n.includes("bb ") || n.includes("pendlay") || n.includes("yates") || n.includes("front squat") || n.includes("back squat") || n.includes("pause squat") || n.includes("deadlift") || n.includes("block pull") || n.includes("rack pull") || n.includes("floor press") || n.includes("close-grip") || n.includes("incline bench") || n.includes("speed bench") || n.includes("comp bench") || n.includes("pin bench") || n.includes("pin press") || n.includes("push press") || n.includes("z-press") || n.includes("good morning") || n.includes("ez-bar") || n.includes("jm press") || n.includes("overhead press") && !n.includes("db") && !isPlateLoaded) reqs.add("barbell");
+      if (n.includes("barbell") || n.includes("bb ") || n.includes("pendlay") || n.includes("yates") || n.includes("front squat") || n.includes("back squat") || n.includes("pause squat") || (n.includes("box squat") && !n.includes("db") && !n.includes("goblet") && !n.includes("band")) || n.includes("deadlift") || n.includes("block pull") || n.includes("rack pull") || n.includes("floor press") || n.includes("close-grip") || n.includes("incline bench") || n.includes("speed bench") || n.includes("comp bench") || n.includes("pin bench") || n.includes("pin press") || n.includes("push press") || n.includes("z-press") || n.includes("good morning") || n.includes("ez-bar") || n.includes("jm press") || n.includes("overhead press") && !n.includes("db") && !isPlateLoaded) reqs.add("barbell");
       if (n.includes("db ") || n.includes("dumbbell") || n.includes("kroc") || n.includes("arnold") || n.includes("hammer curl") || n.includes("goblet") || n.includes("bulgarian")) reqs.add("dumbbells");
       if ((n.includes("cable") || n.includes("pulldown") || n.includes("pushdown") || n.includes("pallof") || n.includes("woodchop") || n.includes("face pull") || n.includes("crossover")) && !isPlateLoaded) reqs.add("cables");
       if (n.includes("leg press") || n.includes("hack squat") || n.includes("pendulum") || n.includes("belt squat") || n.includes("leg extension") || n.includes("hamstring curl") || n.includes("pec deck") || n.includes("reverse pec") || n.includes("abductor") || (n.includes("machine") && !isPlateLoaded) || n.includes("glute-ham") || n.includes("45°") || n.includes("seated calf")) reqs.add("machines");
@@ -1729,22 +1729,51 @@ h1, h2, h3, p { margin: 0; }
       return list[list.length - 1] || null;
     }
 
-    function computeTailorPlan(prog, scope = "all") {
+    function _matchesCurrentFilters(name, pat, equipSet, customOwned, jf, pl) {
+      const nLower = (name || "").toLowerCase();
+      const unlockedByCustom = customOwned.some((c) => c.name && nLower.includes(c.name.toLowerCase().trim()));
+      const missing = unlockedByCustom ? [] : detectReqs(name).filter((r) => !equipSet.has(r));
+      const jointHit = violatesJoint(name, jf);
+      if (missing.length || jointHit) return false;
+      if (pat === "me_squat" && pl.meSquat !== "rotate") return false;
+      if (pat === "me_hinge" && pl.meHinge !== "rotate") return false;
+      if (pat === "me_press" && pl.mePress !== "rotate") return false;
+      if (pat.startsWith("core_") && pl.corePlane !== "rotate" && `core_${pl.corePlane}` !== pat) return false;
+      return true;
+    }
+
+    function computeTailorPlan(prog, scope = "all", opts = {}) {
       ensureProfile(prog);
       const equipSet = new Set(prog.equipment);
+      const customOwned = (prog.customEquipment || []).filter((c) => c.enabled !== false);
       const jf = prog.jointFilters;
       const pl = prog.preferredLifts;
-      const weekIndices = scope === "week" ? [state.activeWeekIdx] : prog.weeks.map((_, i) => i);
+      const wkIdx = opts.weekIdx !== undefined ? opts.weekIdx : state.activeWeekIdx;
+      const dIdx = opts.dayIdx !== undefined ? opts.dayIdx : state.activeWorkoutIdx;
+      const bIdxTarget = opts.blockIdx;
+
+      const weekIndices = (scope === "week" || scope === "day" || scope === "block")
+        ? (prog.weeks[wkIdx] ? [wkIdx] : [])
+        : prog.weeks.map((_, i) => i);
       const changes = [];
 
       for (const wi of weekIndices) {
         const w = prog.weeks[wi];
-        for (const d of w.workouts) {
-          for (const b of d.blocks) {
+        const dayIndices = (scope === "day" || scope === "block")
+          ? (w.workouts[dIdx] ? [dIdx] : [])
+          : w.workouts.map((_, i) => i);
+
+        for (const di of dayIndices) {
+          const d = w.workouts[di];
+          const blockIndices = scope === "block"
+            ? (bIdxTarget !== undefined && d.blocks[bIdxTarget] ? [bIdxTarget] : [])
+            : d.blocks.map((_, i) => i);
+
+          for (const bi of blockIndices) {
+            const b = d.blocks[bi];
             for (const ex of b.exercises) {
-              const pat = detectPattern(ex);
+              const pat = ex.origPattern || detectPattern(ex);
               const reqs = detectReqs(ex.name);
-              const customOwned = (prog.customEquipment || []).filter((c) => c.enabled !== false);
               const exLower = (ex.name || "").toLowerCase();
               const unlockedByCustom = customOwned.some((c) => c.name && exLower.includes(c.name.toLowerCase().trim()));
               const missing = unlockedByCustom ? [] : reqs.filter((r) => !equipSet.has(r));
@@ -1766,12 +1795,21 @@ h1, h2, h3, p { margin: 0; }
                 prefReason = "preferred core plane";
               }
 
-              if (!missing.length && !jointHit && !prefReason) continue;
+              // If current exercise was auto-tailored (not manually swapped/deviated) and the original lift now fits, offer restoring it!
+              if (!missing.length && !jointHit && !prefReason) {
+                if (ex.autoTailored && ex.origName && !ex.deviated && _matchesCurrentFilters(ex.origName, pat, equipSet, customOwned, jf, pl)) {
+                  changes.push({
+                    ex, weekNum: w.week, dayName: d.name, blockLabel: b.label,
+                    from: ex.name, to: ex.origName, restore: true, reason: "equipment available again",
+                  });
+                }
+                continue;
+              }
 
               const cand = pickCandidate(targetPat, equipSet, jf, prefOverride);
               if (!cand || cand.name === ex.name) continue;
               const reason = prefReason || (missing.length ? `missing ${missing.map(equipShortLabel).join(", ")}` : jointHit);
-              changes.push({ ex, weekNum: w.week, dayName: d.name, from: ex.name, to: cand.name, cand, reason });
+              changes.push({ ex, weekNum: w.week, dayName: d.name, blockLabel: b.label, from: ex.name, to: cand.name, cand, reason });
             }
           }
         }
@@ -1779,19 +1817,32 @@ h1, h2, h3, p { margin: 0; }
       return changes;
     }
 
-    function applyTailorChanges(prog, changes) {
+    function applyTailorChanges(prog, changes, scope = "all") {
       ensureProfile(prog);
-      const hasBands = prog.equipment.includes("bands");
-      if (!hasBands && prog.bandsChains) prog.bandsChains = false;
-      changes.forEach(({ ex, cand }) => {
+      if (scope === "all") {
+        const hasBands = prog.equipment.includes("bands");
+        if (!hasBands && prog.bandsChains) prog.bandsChains = false;
+      }
+      changes.forEach((ch) => {
+        const { ex, cand, restore } = ch;
+        if (restore) {
+          restoreSingleExercise(ex);
+          return;
+        }
         if (!ex.origName) {
           ex.origName = ex.name;
           ex.origRatio = ex.varRatio;
           ex.origBase = ex.baseLift;
           ex.origType = ex.speedType;
           ex.origBC = ex.allowBC;
+          ex.origTempo = ex.tempo;
+          ex.origTag = ex.tag;
+          ex.origPattern = detectPattern(ex);
+          ex.origUseCalc = !!ex.useCalc;
         }
         ex.name = cand.name;
+        ex.autoTailored = true;
+        delete ex.deviated; delete ex.deviationFromPattern; delete ex.deviationReason;
         if (ex.useCalc && cand.ratio !== undefined) {
           ex.varRatio = cand.ratio;
           if (cand.base) ex.baseLift = cand.base;
@@ -2186,6 +2237,7 @@ h1, h2, h3, p { margin: 0; }
         ex.origUseCalc = !!ex.useCalc;
       }
       ex.name = cand.name;
+      delete ex.autoTailored;
 
       // Smart 1RM calculator handling: barbell/ratio-backed lifts keep/update calc;
       // machine/isolation swaps like Leg Press or Seated Cable Row switch cleanly to RPE-based logging!
@@ -2227,6 +2279,7 @@ h1, h2, h3, p { margin: 0; }
       delete ex.origName; delete ex.origRatio; delete ex.origBase; delete ex.origType; delete ex.origBC;
       delete ex.origTempo; delete ex.origTag; delete ex.origPattern; delete ex.origUseCalc;
       delete ex.deviated; delete ex.deviationFromPattern; delete ex.deviationReason;
+      delete ex.autoTailored;
       return true;
     }
 
@@ -3200,10 +3253,23 @@ h1, h2, h3, p { margin: 0; }
     // =========================================================================
     // VIEW 1: BUILDER
     // =========================================================================
+    function renderEquipUpdateBtn(label, scope, count, blockIdx = null, extraCls = "") {
+      const hasChanges = count > 0;
+      const cls = `btn ${hasChanges ? "btn-primary" : "btn-secondary"} text-xs ${extraCls}`.trim();
+      const bAttr = blockIdx !== null ? ` data-tailor-block="${blockIdx}"` : "";
+      const title = hasChanges
+        ? `${count} update${count === 1 ? "" : "s"} available based on current equipment & preferences`
+        : "Everything here already matches your current equipment & preferences";
+      return `<button type="button" class="${cls}" data-tailor-scope="${scope}"${bAttr} title="${esc(title)}">↻ ${esc(label)}${hasChanges ? ` (${count})` : ""}</button>`;
+    }
+
     function renderBuilder() {
       const prog = activeProgram();
       const wk = activeWeek();
       const day = activeWorkout();
+      const eqChangesAll = computeTailorPlan(prog, "all").length;
+      const eqChangesWk = computeTailorPlan(prog, "week").length;
+      const eqChangesDay = day ? computeTailorPlan(prog, "day").length : 0;
 
       const weekCard = `
         <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
@@ -3213,11 +3279,18 @@ h1, h2, h3, p { margin: 0; }
               <span class="px-2 py-0.5 rounded-md text-xs font-medium soft-badge-primary">${esc(wk.meso)}</span>
               <span class="px-2 py-0.5 rounded-md text-xs font-medium soft-badge-c3">DE Wave ${wk.deWave}</span>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1">
               <button id="btnSplitBuilder" class="btn btn-primary" title="Change weekly split (5-Day, PPL, Arnold, Upper/Lower, Custom)">Split Builder</button>
-              <button id="btnGotoTailor" class="btn btn-secondary" title="Tailor lifts to your equipment">Tailor Equipment</button>
+              <button id="btnGotoTailor" class="btn btn-secondary" title="Edit available equipment, joint filters & preferred lifts">Equipment</button>
               <button id="btnDupWeek" class="btn btn-secondary" title="Duplicate this week">Duplicate Wk</button>
               ${prog.weeks.length > 1 ? `<button id="btnDelWeek" class="btn btn-danger" title="Delete this week">Remove Wk</button>` : ""}
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-[var(--border)]">
+            <span class="text-xs text-[var(--muted-foreground)]">Sync with current equipment &amp; exercise selections:</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${renderEquipUpdateBtn("Update Program w/ Equip", "all", eqChangesAll)}
+              ${renderEquipUpdateBtn(`Update Wk ${wk.week} w/ Equip`, "week", eqChangesWk)}
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3">
@@ -3268,6 +3341,7 @@ h1, h2, h3, p { margin: 0; }
           ssLetter = letters[ssCounter % letters.length];
           ssCounter++;
         }
+        const eqChangesBlk = computeTailorPlan(prog, "block", { blockIdx: bIdx }).length;
 
         const exRows = block.exercises.map((ex, eIdx) => {
           const code = blockExerciseCode(block, eIdx, ssLetter);
@@ -3364,7 +3438,8 @@ h1, h2, h3, p { margin: 0; }
                   <input class="field w-20" data-block-idx="${bIdx}" data-block-field="restBetween" value="${esc(block.restBetween)}" placeholder="45s rest" title="Rest between rounds" />
                 ` : ""}
               </div>
-              <div class="flex items-center gap-1">
+              <div class="flex flex-wrap items-center gap-1">
+                ${renderEquipUpdateBtn("Update w/ Equip", "block", eqChangesBlk, bIdx)}
                 <button class="btn btn-ghost btn-icon" data-move-block="${bIdx}:-1" title="Move block up" ${bIdx===0?"disabled style='opacity:0.35'":""}>↑</button>
                 <button class="btn btn-ghost btn-icon" data-move-block="${bIdx}:1" title="Move block down" ${bIdx===day.blocks.length-1?"disabled style='opacity:0.35'":""}>↓</button>
                 <button class="btn btn-ghost" data-dup-block="${bIdx}" title="Duplicate block">Dup</button>
@@ -3402,7 +3477,8 @@ h1, h2, h3, p { margin: 0; }
               <input class="field font-semibold text-sm flex-1 min-w-[180px]" data-day-field="name" value="${esc(day.name)}" />
               <input class="field w-full sm:w-56" data-day-field="focus" value="${esc(day.focus)}" placeholder="Workout focus note" />
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              ${renderEquipUpdateBtn("Update Day w/ Equip", "day", eqChangesDay)}
               <button class="btn btn-ghost btn-icon" data-move-day="-1" title="Move workout earlier" ${dIdx===0?"disabled style='opacity:0.35'":""}>←</button>
               <button class="btn btn-ghost btn-icon" data-move-day="1" title="Move workout later" ${dIdx===wk.workouts.length-1?"disabled style='opacity:0.35'":""}>→</button>
               <button class="btn btn-secondary" id="btnDupWorkout">Duplicate</button>
@@ -3475,6 +3551,7 @@ h1, h2, h3, p { margin: 0; }
 
       const pr = workoutProgress(day);
       const setSum = setCountSummary(day);
+      const eqChangesDay = computeTailorPlan(prog, "day").length;
       const allOpen = day.blocks.length > 0 && day.blocks.every((b, bi) => isBlockOpen(day, b, bi));
       const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
       let ssCounter = 0;
@@ -3618,6 +3695,7 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-xs font-mono tabular-nums font-semibold mr-1">${setSum.doneSets}/${setSum.totalSets} sets (${setSum.pct}%)</span>
+              ${renderEquipUpdateBtn("Update Day w/ Equip", "day", eqChangesDay)}
               <button type="button" id="btnToggleAllBlocks" class="btn btn-secondary">${allOpen ? "Collapse All" : "Expand All"}</button>
               <button type="button" id="btnWorkoutGuide" class="howto-btn" style="padding:0.35rem 0.65rem">How-To &amp; Warm-Up</button>
               <button type="button" id="btnCheckAllDay" class="btn btn-secondary">${pr.done === pr.total && pr.total > 0 ? "Uncheck All" : "Complete All"}</button>
@@ -4976,47 +5054,58 @@ h1, h2, h3, p { margin: 0; }
       };
     }
 
-    function showTailorPreviewModal(scope) {
+    function showTailorPreviewModal(scope, opts = {}) {
       const prog = activeProgram();
-      const changes = computeTailorPlan(prog, scope);
+      const wk = activeWeek();
+      const day = activeWorkout();
+      const blk = (scope === "block" && day && opts.blockIdx !== undefined) ? day.blocks[opts.blockIdx] : null;
+      const scopeLabel = scope === "block"
+        ? `Week ${wk.week} · ${day ? day.name : ""} · ${blk ? blk.label : "Block"}`
+        : scope === "day"
+          ? `Week ${wk.week} · ${day ? day.name : "Day"}`
+          : scope === "week"
+            ? `Week ${wk.week} only`
+            : `Whole program (${prog.weeks.length} weeks)`;
+
+      const changes = computeTailorPlan(prog, scope, opts);
       if (!changes.length) {
-        toast("All exercises already match your equipment & preferences!");
+        toast(`Everything in ${scopeLabel} already matches your equipment & preferences!`);
         return;
       }
-      const sample = changes.slice(0, 18);
+      const sample = changes.slice(0, 40);
       openModal(`
         <div class="modal-shell">
-          <div class="modal-header-fixed flex items-center justify-between">
+          <div class="modal-header-fixed flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-semibold text-base">Preview ${changes.length} Tailored Swap${changes.length===1?"":"s"}</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">Scope: ${scope==="week"?`Week ${activeWeek().week} only`:"Entire program"} · Originals are saved so you can revert anytime.</p>
+              <h3 class="font-semibold text-base">Update with Equipment (${changes.length} Change${changes.length===1?"":"s"})</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Scope: ${esc(scopeLabel)} · Originals are saved so you can revert anytime.</p>
             </div>
-            <button class="btn btn-ghost btn-icon" id="mClose">×</button>
+            <button type="button" class="btn btn-ghost btn-icon shrink-0" id="mClose">×</button>
           </div>
           <div class="p-3.5 modal-scroll-body space-y-1.5 scrollbar-thin">
             ${sample.map((c) => `
               <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <span class="text-[var(--muted-foreground)]">Wk ${c.weekNum}:</span>
+                  <span class="text-[var(--muted-foreground)]">Wk ${c.weekNum}${c.dayName ? ` · ${esc(c.dayName)}` : ""}:</span>
                   <span style="text-decoration:line-through;color:var(--muted-foreground)">${esc(c.from)}</span>
                   <span> → </span>
                   <strong class="text-[var(--foreground)]">${esc(c.to)}</strong>
                 </div>
-                <span class="px-1.5 py-0.5 rounded soft-badge-warning">${esc(c.reason)}</span>
+                <span class="px-1.5 py-0.5 rounded ${c.restore ? "soft-badge-success" : "soft-badge-warning"}">${esc(c.reason)}</span>
               </div>`).join("")}
-            ${changes.length > sample.length ? `<p class="text-xs text-[var(--muted-foreground)] text-center pt-1">+ ${changes.length - sample.length} more matching swaps across remaining weeks</p>` : ""}
+            ${changes.length > sample.length ? `<p class="text-xs text-[var(--muted-foreground)] text-center pt-1">+ ${changes.length - sample.length} more matching updates across remaining weeks</p>` : ""}
           </div>
-          <div class="p-3.5 border-t border-[var(--border)] flex justify-end gap-2">
-            <button class="btn btn-secondary" id="mCancel">Cancel</button>
-            <button class="btn btn-primary" id="mApply">Apply ${changes.length} Swap${changes.length===1?"":"s"}</button>
+          <div class="modal-footer-fixed flex justify-end gap-2">
+            <button type="button" class="btn btn-secondary" id="mCancel">Cancel</button>
+            <button type="button" class="btn btn-primary" id="mApply">Apply ${changes.length} Update${changes.length===1?"":"s"}</button>
           </div>
         </div>`);
       document.getElementById("mClose").onclick = closeModal;
       document.getElementById("mCancel").onclick = closeModal;
       document.getElementById("mApply").onclick = () => {
-        applyTailorChanges(prog, changes);
+        applyTailorChanges(prog, changes, scope);
         saveState(); closeModal(); render();
-        toast(`Tailored ${changes.length} exercise${changes.length===1?"":"s"} to your setup!`);
+        toast(`Updated ${changes.length} exercise${changes.length===1?"":"s"} in ${scopeLabel}!`);
       };
     }
 
@@ -5121,6 +5210,14 @@ h1, h2, h3, p { margin: 0; }
 
       const gotoTailorBtn = document.getElementById("btnGotoTailor");
       if (gotoTailorBtn) gotoTailorBtn.onclick = () => { state.activeTab = "equipment"; saveState(); render(); };
+
+      document.querySelectorAll("[data-tailor-scope]").forEach((btn) => {
+        btn.onclick = () => {
+          const scope = btn.dataset.tailorScope;
+          const opts = btn.dataset.tailorBlock !== undefined ? { blockIdx: Number(btn.dataset.tailorBlock) } : {};
+          showTailorPreviewModal(scope, opts);
+        };
+      });
 
       // Equipment & Auto-Tailor bindings
       document.querySelectorAll("[data-equip-key]").forEach((chk) => {
