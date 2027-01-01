@@ -483,15 +483,44 @@ h1, h2, h3, p { margin: 0; }
 }
 .set-grid-cardio {
   display: grid;
-  grid-template-columns: 2.1rem minmax(64px, 1fr) minmax(64px, 1fr) minmax(52px, 0.7fr) 1.75rem 1.5rem;
-  gap: 0.35rem;
+  grid-template-columns: 2rem minmax(56px, 1fr) minmax(56px, 1fr) minmax(44px, 0.65fr) 1.9rem 1.65rem 1.4rem;
+  gap: 0.3rem;
   align-items: center;
 }
 .set-grid-cardio-steady {
   display: grid;
-  grid-template-columns: 2.1rem minmax(84px, 1.3fr) minmax(58px, 0.8fr) 1.75rem 1.5rem;
-  gap: 0.35rem;
+  grid-template-columns: 2rem minmax(80px, 1.3fr) minmax(52px, 0.75fr) 1.9rem 1.65rem 1.4rem;
+  gap: 0.3rem;
   align-items: center;
+}
+.set-timer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.set-timer-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.set-timer-btn.active-high {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+.set-timer-btn.active-low {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #ffffff;
 }
 .set-row-done {
   background: color-mix(in srgb, var(--success) 8%, transparent);
@@ -509,12 +538,16 @@ h1, h2, h3, p { margin: 0; }
     gap: 0.25rem;
   }
   .set-grid-cardio {
-    grid-template-columns: 1.6rem minmax(56px, 1fr) minmax(56px, 1fr) minmax(44px, 0.7fr) 1.5rem 1.25rem;
-    gap: 0.25rem;
+    grid-template-columns: 1.5rem minmax(46px, 1fr) minmax(46px, 1fr) minmax(38px, 0.65fr) 1.65rem 1.35rem 1.15rem;
+    gap: 0.2rem;
   }
   .set-grid-cardio-steady {
-    grid-template-columns: 1.6rem minmax(72px, 1.2fr) minmax(48px, 0.75fr) 1.5rem 1.25rem;
-    gap: 0.25rem;
+    grid-template-columns: 1.5rem minmax(68px, 1.2fr) minmax(44px, 0.7fr) 1.65rem 1.35rem 1.15rem;
+    gap: 0.2rem;
+  }
+  .set-timer-btn {
+    width: 1.55rem;
+    height: 1.55rem;
   }
   .set-input {
     font-size: 14px !important;
@@ -937,7 +970,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version 1.1</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version 1.1.1</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -3486,6 +3519,29 @@ h1, h2, h3, p { margin: 0; }
       return { isInterval, rounds, highSec, lowSec: isInterval ? lowSec : 0, totalSec };
     }
 
+    function getSetCardioConfig(ex, block, sIdx) {
+      const base = getCardioConfig(ex, block);
+      const sets = ensureExerciseSets(ex, block);
+      const s = sets[sIdx] || {};
+      const highSec = (s.high !== "" && s.high !== undefined && Number(s.high) > 0)
+        ? Math.max(5, Math.round(Number(s.high)))
+        : base.highSec;
+      const hasRowLow = s.low !== "" && s.low !== undefined && Number(s.low) >= 0;
+      const lowSec = base.isInterval
+        ? (hasRowLow ? Math.round(Number(s.low)) : base.lowSec)
+        : (hasRowLow ? Math.round(Number(s.low)) : 0);
+      const isInterval = lowSec > 0;
+      return {
+        isInterval,
+        rounds: 1,
+        highSec,
+        lowSec: isInterval ? lowSec : 0,
+        totalSec: isInterval ? highSec + lowSec : highSec,
+        setNum: sIdx + 1,
+        totalSets: sets.length,
+      };
+    }
+
     function ensureExerciseSets(ex, block) {
       if (!Array.isArray(ex.sets) || ex.sets.length === 0) {
         if (isCardioTimeExercise(ex)) {
@@ -3793,12 +3849,13 @@ h1, h2, h3, p { margin: 0; }
       playTimerAlert(state.timerSound || "subtle");
     }
 
-    // Rest & Cardio Interval Timer (Train tab) + Inline Exercise Pop-Up State
+    // Rest & Cardio Interval Timer (Train tab) + Inline Exercise/Set Pop-Up State
     let timer = {
       total: 60, left: 60, running: false, handle: null, exId: null, exName: "", doneFlash: false,
       mode: "rest", // "rest" | "interval" | "steady"
       phase: "high", // "high" | "low" | "done"
       round: 1, rounds: 1, highSec: 0, lowSec: 0,
+      setIdx: null, totalSets: 1,
       phaseLeft: 0, phaseTotal: 0, totalDuration: 60, totalElapsed: 0,
     };
     function formatTime(sec) {
@@ -3825,6 +3882,12 @@ h1, h2, h3, p { margin: 0; }
       if (numOnly) return Math.min(600, Math.max(10, Number(numOnly[1])));
       return 60;
     }
+    function _timerRoundLabel() {
+      if (timer.setIdx !== null && timer.setIdx !== undefined) {
+        return `R${timer.setIdx + 1}/${Math.max(timer.totalSets || 1, timer.setIdx + 1)}`;
+      }
+      return `R${timer.round}/${timer.rounds}`;
+    }
     function _timerPhaseClass() {
       if (timer.mode !== "interval") return "";
       if (timer.doneFlash && timer.phase === "done") return "timer-phase-done";
@@ -3843,8 +3906,28 @@ h1, h2, h3, p { margin: 0; }
     function _timerTotalMetaText() {
       return `Total ${formatTime(timer.totalElapsed)} / ${formatTime(timer.totalDuration)} · ${formatTime(timer.left)} left`;
     }
+    function _autoCompleteTimedSet() {
+      if (timer.setIdx === null || timer.setIdx === undefined || !timer.exId) return false;
+      try {
+        const day = activeWorkout();
+        if (!day) return false;
+        for (const blk of day.blocks) {
+          const ex = blk.exercises.find((e) => e.id === timer.exId);
+          if (!ex) continue;
+          const sets = ensureExerciseSets(ex, blk);
+          if (sets[timer.setIdx]) {
+            sets[timer.setIdx].done = true;
+            syncExerciseFromSets(ex);
+            saveState();
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
+    }
     function updateTimerUI() {
       const isInterval = timer.mode === "interval";
+      const rLbl = _timerRoundLabel();
       const pctNum = isInterval
         ? (timer.phaseTotal ? Math.max(0, Math.min(100, (timer.phaseLeft / timer.phaseTotal) * 100)) : 0)
         : (timer.total ? Math.max(0, Math.min(100, (timer.left / timer.total) * 100)) : 0);
@@ -3868,8 +3951,8 @@ h1, h2, h3, p { margin: 0; }
       }
       if (labelEl) {
         labelEl.textContent = isInterval
-          ? `Intervals · R${timer.round}/${timer.rounds}`
-          : (timer.mode === "steady" ? "Cardio Timer" : "Rest Timer");
+          ? `Interval · ${rLbl}`
+          : (timer.mode === "steady" ? `Cardio${timer.setIdx !== null ? ` · ${rLbl}` : " Timer"}` : "Rest Timer");
       }
       if (badgeEl) {
         if (isInterval) {
@@ -3912,7 +3995,7 @@ h1, h2, h3, p { margin: 0; }
         }
       });
       document.querySelectorAll("[data-inline-timer-round]").forEach((el) => {
-        el.textContent = isInterval ? `R${timer.round}/${timer.rounds}` : "";
+        el.textContent = isInterval ? rLbl : "";
       });
       document.querySelectorAll("[data-inline-timer-total]").forEach((el) => {
         el.textContent = isInterval ? _timerTotalMetaText() : "";
@@ -3926,6 +4009,11 @@ h1, h2, h3, p { margin: 0; }
         el.classList.toggle("timer-phase-low", isInterval && timer.phase === "low");
         el.classList.toggle("timer-phase-done", isInterval && timer.phase === "done" && !!timer.doneFlash);
       });
+      document.querySelectorAll("[data-start-set-interval]").forEach((el) => {
+        const match = el.dataset.exId === timer.exId && Number(el.dataset.setIdx) === timer.setIdx && timer.mode === "interval" && timer.phase !== "done";
+        el.classList.toggle("active-high", match && timer.phase === "high");
+        el.classList.toggle("active-low", match && timer.phase === "low");
+      });
     }
     function _resetTimerToRest() {
       timer.mode = "rest";
@@ -3934,6 +4022,8 @@ h1, h2, h3, p { margin: 0; }
       timer.rounds = 1;
       timer.highSec = 0;
       timer.lowSec = 0;
+      timer.setIdx = null;
+      timer.totalSets = 1;
       timer.phaseLeft = 0;
       timer.phaseTotal = 0;
       timer.totalDuration = timer.total;
@@ -3981,8 +4071,13 @@ h1, h2, h3, p { margin: 0; }
       timer.running = false;
       timer.doneFlash = true;
       clearInterval(timer.handle);
+      const checked = _autoCompleteTimedSet();
       playTimerAlert(state.timerSound || "subtle", { phase: "done" });
-      toast(`Intervals complete! Total: ${formatTime(timer.totalDuration)}`, "ok");
+      const msg = timer.setIdx !== null
+        ? `${_timerRoundLabel()} complete! Total: ${formatTime(timer.totalDuration)}`
+        : `Intervals complete! Total: ${formatTime(timer.totalDuration)}`;
+      toast(msg, "ok");
+      if (checked && typeof render === "function") render();
     }
     function advanceIntervalPhase(manual = false) {
       if (timer.mode !== "interval" || timer.phase === "done") return;
@@ -3990,13 +4085,14 @@ h1, h2, h3, p { margin: 0; }
         timer.totalElapsed = Math.min(timer.totalDuration, timer.totalElapsed + timer.phaseLeft);
         timer.left = Math.max(0, timer.totalDuration - timer.totalElapsed);
       }
+      const rLbl = _timerRoundLabel();
       if (timer.phase === "high") {
         if (timer.lowSec > 0) {
           timer.phase = "low";
           timer.phaseLeft = timer.lowSec;
           timer.phaseTotal = timer.lowSec;
           playTimerAlert(state.timerSound || "subtle", { phase: "low" });
-          toast(`LOW intensity — recover (Round ${timer.round}/${timer.rounds})`, "low");
+          toast(`${rLbl} · LOW intensity — recover`, "low");
           updateTimerUI();
           return;
         }
@@ -4006,7 +4102,7 @@ h1, h2, h3, p { margin: 0; }
           timer.phaseLeft = timer.highSec;
           timer.phaseTotal = timer.highSec;
           playTimerAlert(state.timerSound || "subtle", { phase: "high" });
-          toast(`HIGH intensity — GO! (Round ${timer.round}/${timer.rounds})`, "high");
+          toast(`${_timerRoundLabel()} · HIGH intensity — GO!`, "high");
           updateTimerUI();
           return;
         }
@@ -4021,7 +4117,7 @@ h1, h2, h3, p { margin: 0; }
         timer.phaseLeft = timer.highSec;
         timer.phaseTotal = timer.highSec;
         playTimerAlert(state.timerSound || "subtle", { phase: "high" });
-        toast(`HIGH intensity — GO! (Round ${timer.round}/${timer.rounds})`, "high");
+        toast(`${_timerRoundLabel()} · HIGH intensity — GO!`, "high");
       } else {
         _finishIntervalTimer();
       }
@@ -4053,6 +4149,8 @@ h1, h2, h3, p { margin: 0; }
       timer.round = 1;
       timer.highSec = highSec;
       timer.lowSec = lowSec;
+      timer.setIdx = meta.setIdx !== undefined ? meta.setIdx : null;
+      timer.totalSets = meta.totalSets !== undefined ? meta.totalSets : (cfg.totalSets || rounds);
       timer.phase = "high";
       timer.phaseLeft = highSec;
       timer.phaseTotal = highSec;
@@ -4066,17 +4164,20 @@ h1, h2, h3, p { margin: 0; }
 
       if (timer.mode === "interval") {
         playTimerAlert(state.timerSound || "subtle", { phase: "high" });
-        toast(`HIGH intensity — GO! (Round 1/${rounds}) · Total ${formatTime(totalDuration)}`, "high");
+        toast(`${_timerRoundLabel()} · HIGH intensity — GO! (Total ${formatTime(totalDuration)})`, "high");
         updateTimerUI();
         _startIntervalTick();
       } else {
-        startTimerSeconds(totalDuration, { exId: timer.exId, exName: timer.exName, mode: "steady" });
+        startTimerSeconds(totalDuration, { exId: timer.exId, exName: timer.exName, mode: "steady", setIdx: timer.setIdx, totalSets: timer.totalSets });
       }
     }
     function startTimerSeconds(sec, meta = {}) {
       clearInterval(timer.handle);
       timer.mode = meta.mode || "rest";
       timer.phase = "high";
+      if (meta.setIdx !== undefined) timer.setIdx = meta.setIdx;
+      else if (timer.mode === "rest") timer.setIdx = null;
+      if (meta.totalSets !== undefined) timer.totalSets = meta.totalSets;
       timer.total = sec; timer.left = sec; timer.totalDuration = sec; timer.totalElapsed = 0;
       timer.running = true; timer.doneFlash = false;
       if (meta.exId !== undefined) timer.exId = meta.exId;
@@ -4088,11 +4189,13 @@ h1, h2, h3, p { margin: 0; }
         if (timer.left <= 0) {
           timer.left = 0; timer.running = false; timer.doneFlash = true;
           clearInterval(timer.handle);
+          const checked = timer.mode === "steady" ? _autoCompleteTimedSet() : false;
           beepTimerDone();
           const msg = timer.mode === "steady"
-            ? `${timer.exName || "Cardio"} complete! Total: ${formatTime(timer.totalDuration)}`
+            ? `${timer.setIdx !== null ? _timerRoundLabel() : (timer.exName || "Cardio")} complete! Total: ${formatTime(timer.totalDuration)}`
             : (timer.exName ? `Rest complete — next set of ${timer.exName}!` : "Rest complete — next set!");
           toast(msg);
+          if (checked && typeof render === "function") render();
         }
         updateTimerUI();
       }, 1000);
@@ -4104,14 +4207,17 @@ h1, h2, h3, p { margin: 0; }
       }
       if (timer.mode === "interval") {
         if (timer.phase === "done" || timer.left <= 0) {
-          startIntervalTimer({ rounds: timer.rounds, highSec: timer.highSec, lowSec: timer.lowSec }, { exId: timer.exId, exName: timer.exName });
+          startIntervalTimer(
+            { rounds: timer.rounds, highSec: timer.highSec, lowSec: timer.lowSec, totalSets: timer.totalSets },
+            { exId: timer.exId, exName: timer.exName, setIdx: timer.setIdx, totalSets: timer.totalSets }
+          );
         } else {
           _startIntervalTick();
           updateTimerUI();
         }
         return;
       }
-      startTimerSeconds(timer.left <= 0 ? timer.total : timer.left, { mode: timer.mode });
+      startTimerSeconds(timer.left <= 0 ? timer.total : timer.left, { mode: timer.mode, setIdx: timer.setIdx, totalSets: timer.totalSets });
     }
 
     // Screen Wake Lock (keeps phone awake during Train & Log)
@@ -4830,7 +4936,7 @@ h1, h2, h3, p { margin: 0; }
             <div class="flex items-center gap-3 min-w-0">
               <div>
                 <div class="flex items-center gap-1.5">
-                  <span id="timerLabel" class="text-xs text-[var(--muted-foreground)]">${isIntTimer ? `Intervals · R${timer.round}/${timer.rounds}` : (timer.mode === "steady" ? "Cardio Timer" : "Rest Timer")}</span>
+                  <span id="timerLabel" class="text-xs text-[var(--muted-foreground)]">${isIntTimer ? `Interval · ${_timerRoundLabel()}` : (timer.mode === "steady" ? `Cardio${timer.setIdx !== null ? ` · ${_timerRoundLabel()}` : " Timer"}` : "Rest Timer")}</span>
                   <span id="timerPhaseBadge" class="${isIntTimer ? _timerPhaseBadgeClass() : "hidden"}">${isIntTimer ? _timerPhaseBadgeText() : ""}</span>
                 </div>
                 <div id="timerDisplay" class="font-mono text-xl font-semibold tabular-nums leading-tight">${topDisp}</div>
@@ -4910,46 +5016,77 @@ h1, h2, h3, p { margin: 0; }
           const lastCardio = isCardio ? findPreviousCardioPerformance(prog, ex.name, state.activeWeekIdx, state.activeWorkoutIdx, ex.id) : null;
           const prCheck = isCardio ? { isPr: false, canUpdateMax: false } : getExercisePrCheck(prog, ex, state.activeWeekIdx, state.activeWorkoutIdx);
           const exRestSec = parseRestSeconds(ex.rest) || 60;
-          const showInlineTimer = timer.exId === ex.id;
-          const inlineIsInt = showInlineTimer && timer.mode === "interval";
+          const showExTimer = timer.exId === ex.id;
+          const showHeaderTimer = showExTimer && (timer.setIdx === null || timer.setIdx === undefined || !isCardio);
+          const inlineIsInt = showExTimer && timer.mode === "interval";
           const pctTimer = inlineIsInt
             ? (timer.phaseTotal ? Math.max(0, Math.min(100, (timer.phaseLeft / timer.phaseTotal) * 100)) : 0)
             : (timer.total ? Math.max(0, Math.min(100, (timer.left / timer.total) * 100)) : 0);
           const inlineDisp = inlineIsInt
             ? (timer.doneFlash && timer.phase === "done" ? "DONE!" : formatTime(timer.phaseLeft))
             : (timer.doneFlash && timer.left === 0 ? "DONE!" : formatTime(timer.left));
-          const inlinePhaseCls = showInlineTimer ? _timerPhaseClass() : "";
+          const inlinePhaseCls = showExTimer ? _timerPhaseClass() : "";
+          const inlineTimerPillHtml = `
+            <div class="inline-timer-pill mt-1.5 ${inlinePhaseCls} ${timer.doneFlash && timer.left === 0 ? "inline-timer-done" : ""}" data-inline-timer-box>
+              <span class="${inlineIsInt ? _timerPhaseBadgeClass() : "hidden"}" data-inline-timer-phase>${inlineIsInt ? _timerPhaseBadgeText() : ""}</span>
+              <span class="text-xs font-mono font-semibold text-[var(--muted-foreground)] ${inlineIsInt ? "" : "hidden"}" data-inline-timer-round>${inlineIsInt ? _timerRoundLabel() : ""}</span>
+              <span class="font-mono text-base font-bold tabular-nums" data-inline-timer-disp>${inlineDisp}</span>
+              <div class="timer-mini-bar">
+                <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${pctTimer}%" data-inline-timer-bar></div>
+              </div>
+              <button type="button" class="btn btn-primary text-xs" style="padding:0.16rem 0.5rem" data-inline-timer-toggle>${timer.running ? "Pause" : timer.left === 0 ? "Again" : "Resume"}</button>
+              <button type="button" class="btn btn-secondary text-xs" style="padding:0.16rem 0.45rem" data-inline-timer-add="15">+15s</button>
+              <button type="button" class="btn btn-secondary text-xs ${inlineIsInt && timer.phase !== "done" ? "" : "hidden"}" style="padding:0.16rem 0.45rem" data-inline-timer-skip title="Skip to next interval">Skip →</button>
+              <button type="button" class="btn btn-ghost text-xs" style="padding:0.16rem 0.4rem" data-inline-timer-dismiss title="Dismiss timer">×</button>
+              ${inlineIsInt ? `<div class="w-full text-xs font-mono tabular-nums text-[var(--muted-foreground)] pt-0.5" data-inline-timer-total>${_timerTotalMetaText()}</div>` : ""}
+            </div>`;
+          const nextRoundIdx = isCardio ? Math.max(0, sets.findIndex((s) => !s.done)) : 0;
+          const nextRoundCfg = isCardio ? getSetCardioConfig(ex, block, nextRoundIdx) : null;
 
           const setRows = sets.map((s, sIdx) => {
             if (isCardio) {
               const highVal = s.high !== undefined && s.high !== null ? s.high : "";
               const lowVal = s.low !== undefined && s.low !== null ? s.low : "";
+              const rowCfg = getSetCardioConfig(ex, block, sIdx);
+              const isRowActive = showExTimer && timer.setIdx === sIdx;
+              const btnPhaseCls = (isRowActive && timer.mode === "interval" && timer.phase !== "done")
+                ? (timer.phase === "high" ? "active-high" : "active-low")
+                : "";
+              const rowTimerBtn = `<button type="button" class="set-timer-btn ${btnPhaseCls}" data-start-set-interval="${bIdx}:${eIdx}:${sIdx}" data-ex-id="${esc(ex.id)}" data-set-idx="${sIdx}" title="Start R${sIdx + 1} timer (${rowCfg.isInterval ? `${rowCfg.highSec}s High / ${rowCfg.lowSec}s Low · ` : ""}Total ${formatTime(rowCfg.totalSec)})">▶</button>`;
               if (cCfg.isInterval) {
                 return `
-                  <div class="set-grid-cardio px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
-                    <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">R${sIdx + 1}</span>
-                    <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.highSec}s" data-set-field="${bIdx}:${eIdx}:${sIdx}:high" value="${esc(highVal)}" aria-label="Round ${sIdx + 1} high intensity seconds" />
-                    <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.lowSec}s" data-set-field="${bIdx}:${eIdx}:${sIdx}:low" value="${esc(lowVal)}" aria-label="Round ${sIdx + 1} low intensity seconds" />
-                    <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
-                    <div class="flex justify-center">
-                      <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete round ${sIdx + 1}" />
+                  <div class="space-y-1">
+                    <div class="set-grid-cardio px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
+                      <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">R${sIdx + 1}</span>
+                      <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.highSec}s" data-set-field="${bIdx}:${eIdx}:${sIdx}:high" value="${esc(highVal)}" aria-label="Round ${sIdx + 1} high intensity seconds" />
+                      <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.lowSec}s" data-set-field="${bIdx}:${eIdx}:${sIdx}:low" value="${esc(lowVal)}" aria-label="Round ${sIdx + 1} low intensity seconds" />
+                      <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
+                      <div class="flex justify-center">${rowTimerBtn}</div>
+                      <div class="flex justify-center">
+                        <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete round ${sIdx + 1}" />
+                      </div>
+                      <div class="flex justify-center">
+                        ${sets.length > 1 ? `<button type="button" class="btn btn-ghost btn-icon text-xs" style="color:var(--muted-foreground);width:1.35rem;height:1.35rem;padding:0" data-del-set="${bIdx}:${eIdx}:${sIdx}" title="Remove round">×</button>` : ""}
+                      </div>
                     </div>
-                    <div class="flex justify-center">
-                      ${sets.length > 1 ? `<button type="button" class="btn btn-ghost btn-icon text-xs" style="color:var(--muted-foreground);width:1.4rem;height:1.4rem;padding:0" data-del-set="${bIdx}:${eIdx}:${sIdx}" title="Remove round">×</button>` : ""}
-                    </div>
+                    ${isRowActive ? `<div class="px-1.5 pb-1">${inlineTimerPillHtml}</div>` : ""}
                   </div>`;
               }
               return `
-                <div class="set-grid-cardio-steady px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
-                  <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">${sets.length > 1 ? `R${sIdx + 1}` : "1"}</span>
-                  <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.highSec}s (${formatTime(cCfg.highSec)})" data-set-field="${bIdx}:${eIdx}:${sIdx}:high" value="${esc(highVal)}" aria-label="Duration in seconds" />
-                  <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
-                  <div class="flex justify-center">
-                    <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete interval" />
+                <div class="space-y-1">
+                  <div class="set-grid-cardio-steady px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
+                    <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">${sets.length > 1 ? `R${sIdx + 1}` : "1"}</span>
+                    <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.highSec}s (${formatTime(cCfg.highSec)})" data-set-field="${bIdx}:${eIdx}:${sIdx}:high" value="${esc(highVal)}" aria-label="Duration in seconds" />
+                    <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
+                    <div class="flex justify-center">${rowTimerBtn}</div>
+                    <div class="flex justify-center">
+                      <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete interval" />
+                    </div>
+                    <div class="flex justify-center">
+                      ${sets.length > 1 ? `<button type="button" class="btn btn-ghost btn-icon text-xs" style="color:var(--muted-foreground);width:1.35rem;height:1.35rem;padding:0" data-del-set="${bIdx}:${eIdx}:${sIdx}" title="Remove bout">×</button>` : ""}
+                    </div>
                   </div>
-                  <div class="flex justify-center">
-                    ${sets.length > 1 ? `<button type="button" class="btn btn-ghost btn-icon text-xs" style="color:var(--muted-foreground);width:1.4rem;height:1.4rem;padding:0" data-del-set="${bIdx}:${eIdx}:${sIdx}" title="Remove bout">×</button>` : ""}
-                  </div>
+                  ${isRowActive ? `<div class="px-1.5 pb-1">${inlineTimerPillHtml}</div>` : ""}
                 </div>`;
             }
             const s1RM = calcEpley1RM(s.wt, s.reps);
@@ -4978,7 +5115,7 @@ h1, h2, h3, p { margin: 0; }
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${bt.badge}">${code}</span>
                     <span class="font-semibold text-sm ${ex.done ? "strike-done" : ""}">${esc(ex.name)}</span>
-                    <span class="text-xs text-[var(--muted-foreground)]">· ${isCardio ? (cCfg.isInterval ? `${cCfg.rounds} × (${formatCardioSec(cCfg.highSec)} / ${formatCardioSec(cCfg.lowSec)})` : formatTime(cCfg.totalSec)) : esc(ex.setsReps)}</span>
+                    <span class="text-xs text-[var(--muted-foreground)]">· ${isCardio ? (cCfg.isInterval ? `${sets.length} × (${formatCardioSec(cCfg.highSec)} / ${formatCardioSec(cCfg.lowSec)})` : formatTime(cCfg.totalSec)) : esc(ex.setsReps)}</span>
                     <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">(${doneInEx}/${sets.length})</span>
                     ${prCheck.isPr ? `<span class="px-1.5 py-0.5 rounded text-xs font-semibold soft-badge-success">★ PR!</span>` : ""}
                   </div>
@@ -4986,10 +5123,10 @@ h1, h2, h3, p { margin: 0; }
                     ${isCardio ? (cCfg.isInterval ? `
                       <span class="px-1.5 py-0.5 rounded font-mono font-semibold cardio-badge-high">HIGH ${formatCardioSec(cCfg.highSec)}</span>
                       <span class="px-1.5 py-0.5 rounded font-mono font-semibold cardio-badge-low">LOW ${formatCardioSec(cCfg.lowSec)}</span>
-                      <span class="font-mono tabular-nums text-[var(--foreground)]">Total: <strong>${formatTime(cCfg.totalSec)}</strong></span>
+                      <span class="font-mono tabular-nums text-[var(--foreground)]">Set: <strong>${formatTime(cCfg.highSec + cCfg.lowSec)}</strong></span>
                       ${ex.notes ? `<span>· ${esc(ex.notes)}</span>` : ""}
                     ` : `
-                      <span class="px-1.5 py-0.5 rounded font-mono font-semibold soft-badge-primary">Target: ${formatTime(cCfg.totalSec)} steady</span>
+                      <span class="px-1.5 py-0.5 rounded font-mono font-semibold soft-badge-primary">Target: ${formatTime(cCfg.highSec)} steady</span>
                       ${ex.notes ? `<span>· ${esc(ex.notes)}</span>` : ""}
                     `) : `
                       <span>Rest: ${esc(ex.rest || "—")}</span>
@@ -5022,8 +5159,8 @@ h1, h2, h3, p { margin: 0; }
                     <button type="button" class="howto-btn" data-howto-ex="${bIdx}:${eIdx}" title="Form diagram, cues & tutorial">How-to</button>
                     <a class="howto-btn" href="${getHowTo(ex.name, ex.tag).ytUrl}" target="_blank" rel="noopener noreferrer" title="Open video demonstration" onclick="event.stopPropagation()">▶ Video</a>
                     ${isCardio ? `
-                      <button type="button" class="btn btn-primary text-xs" style="padding:0.18rem 0.55rem" data-start-interval="${bIdx}:${eIdx}" title="Start color-coded ${cCfg.isInterval ? "HIGH (red) / LOW (blue) interval" : "cardio"} timer">
-                        ${cCfg.isInterval ? `▶ Start Intervals (${formatTime(cCfg.totalSec)})` : `▶ Start Timer (${formatTime(cCfg.totalSec)})`}
+                      <button type="button" class="btn btn-primary text-xs" style="padding:0.18rem 0.55rem" data-start-interval="${bIdx}:${eIdx}" data-start-round="${nextRoundIdx}" title="Start timer for R${nextRoundIdx + 1} (${nextRoundCfg.isInterval ? `${nextRoundCfg.highSec}s High / ${nextRoundCfg.lowSec}s Low` : `${nextRoundCfg.highSec}s`})">
+                        ▶ Start R${nextRoundIdx + 1} (${formatTime(nextRoundCfg.totalSec)})
                       </button>
                       <button type="button" class="btn btn-secondary text-xs" style="padding:0.18rem 0.5rem" data-fill-cardio="${bIdx}:${eIdx}">
                         Fill ${cCfg.isInterval ? `${cCfg.highSec}s/${cCfg.lowSec}s` : `${cCfg.highSec}s`}
@@ -5034,20 +5171,7 @@ h1, h2, h3, p { margin: 0; }
                       ${prCheck.canUpdateMax ? `<button type="button" class="btn btn-primary text-xs" style="padding:0.18rem 0.5rem" data-update-max="${esc(prCheck.baseKey)}:${prCheck.curBest.est1RM}">↑ Update ${BASE_LIFTS[prCheck.baseKey]?.label || prCheck.baseKey} 1RM (${fmtWt(prCheck.curBest.est1RM)})</button>` : ""}
                     `}
                   </div>
-                  ${showInlineTimer ? `
-                    <div class="inline-timer-pill mt-1.5 ${inlinePhaseCls} ${timer.doneFlash && timer.left === 0 ? "inline-timer-done" : ""}" data-inline-timer-box>
-                      <span class="${inlineIsInt ? _timerPhaseBadgeClass() : "hidden"}" data-inline-timer-phase>${inlineIsInt ? _timerPhaseBadgeText() : ""}</span>
-                      <span class="text-xs font-mono font-semibold text-[var(--muted-foreground)] ${inlineIsInt ? "" : "hidden"}" data-inline-timer-round>${inlineIsInt ? `R${timer.round}/${timer.rounds}` : ""}</span>
-                      <span class="font-mono text-base font-bold tabular-nums" data-inline-timer-disp>${inlineDisp}</span>
-                      <div class="timer-mini-bar">
-                        <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${pctTimer}%" data-inline-timer-bar></div>
-                      </div>
-                      <button type="button" class="btn btn-primary text-xs" style="padding:0.16rem 0.5rem" data-inline-timer-toggle>${timer.running ? "Pause" : timer.left === 0 ? "Again" : "Resume"}</button>
-                      <button type="button" class="btn btn-secondary text-xs" style="padding:0.16rem 0.45rem" data-inline-timer-add="15">+15s</button>
-                      <button type="button" class="btn btn-secondary text-xs ${inlineIsInt && timer.phase !== "done" ? "" : "hidden"}" style="padding:0.16rem 0.45rem" data-inline-timer-skip title="Skip to next interval">Skip →</button>
-                      <button type="button" class="btn btn-ghost text-xs" style="padding:0.16rem 0.4rem" data-inline-timer-dismiss title="Dismiss timer">×</button>
-                      ${inlineIsInt ? `<div class="w-full text-xs font-mono tabular-nums text-[var(--muted-foreground)] pt-0.5" data-inline-timer-total>${_timerTotalMetaText()}</div>` : ""}
-                    </div>` : ""}
+                  ${showHeaderTimer ? inlineTimerPillHtml : ""}
                 </div>
               </div>
 
@@ -5059,6 +5183,7 @@ h1, h2, h3, p { margin: 0; }
                     <span class="text-center font-semibold" style="color:#dc2626">High (s)</span>
                     <span class="text-center font-semibold" style="color:#2563eb">Low (s)</span>
                     <span class="text-center">RPE</span>
+                    <span class="text-center" title="Start timer for this set">⏱</span>
                     <span class="text-center">✓</span>
                     <span></span>
                   </div>
@@ -5067,6 +5192,7 @@ h1, h2, h3, p { margin: 0; }
                     <span class="text-center">Rnd</span>
                     <span class="text-center">Duration (s)</span>
                     <span class="text-center">RPE</span>
+                    <span class="text-center" title="Start timer for this set">⏱</span>
                     <span class="text-center">✓</span>
                     <span></span>
                   </div>
@@ -7470,8 +7596,19 @@ h1, h2, h3, p { margin: 0; }
           const [bi, ei] = btn.dataset.startInterval.split(":").map(Number);
           const blk = activeWorkout().blocks[bi];
           const ex = blk.exercises[ei];
-          const cfg = getCardioConfig(ex, blk);
-          startIntervalTimer(cfg, { exId: ex.id, exName: ex.name });
+          const sIdx = Math.max(0, Number(btn.dataset.startRound) || 0);
+          const cfg = getSetCardioConfig(ex, blk, sIdx);
+          startIntervalTimer(cfg, { exId: ex.id, exName: ex.name, setIdx: sIdx, totalSets: cfg.totalSets });
+          render();
+        };
+      });
+      document.querySelectorAll("[data-start-set-interval]").forEach((btn) => {
+        btn.onclick = () => {
+          const [bi, ei, si] = btn.dataset.startSetInterval.split(":").map(Number);
+          const blk = activeWorkout().blocks[bi];
+          const ex = blk.exercises[ei];
+          const cfg = getSetCardioConfig(ex, blk, si);
+          startIntervalTimer(cfg, { exId: ex.id, exName: ex.name, setIdx: si, totalSets: cfg.totalSets });
           render();
         };
       });
@@ -7656,6 +7793,18 @@ h1, h2, h3, p { margin: 0; }
             const span = document.querySelector(`[data-set-1rm="${bi}:${ei}:${si}"]`);
             const est = calcEpley1RM(sets[Number(si)].wt, sets[Number(si)].reps);
             if (span) span.textContent = est ? String(dispWt(est)) : "—";
+          } else if (f === "high" || f === "low") {
+            const sIdxNum = Number(si);
+            const rowCfg = getSetCardioConfig(ex, blk, sIdxNum);
+            const rBtn = document.querySelector(`[data-start-set-interval="${bi}:${ei}:${si}"]`);
+            if (rBtn) rBtn.title = `Start R${sIdxNum + 1} timer (${rowCfg.isInterval ? `${rowCfg.highSec}s High / ${rowCfg.lowSec}s Low · ` : ""}Total ${formatTime(rowCfg.totalSec)})`;
+            const hBtn = document.querySelector(`[data-start-interval="${bi}:${ei}"]`);
+            if (hBtn) {
+              const nextIdx = Math.max(0, sets.findIndex((st) => !st.done));
+              const nextCfg = getSetCardioConfig(ex, blk, nextIdx);
+              hBtn.dataset.startRound = String(nextIdx);
+              hBtn.textContent = `▶ Start R${nextIdx + 1} (${formatTime(nextCfg.totalSec)})`;
+            }
           }
         };
       });
