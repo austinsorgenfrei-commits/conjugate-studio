@@ -477,7 +477,7 @@ h1, h2, h3, p { margin: 0; }
 .blk-chevron.open { transform: rotate(90deg); color: var(--primary); }
 .set-grid {
   display: grid;
-  grid-template-columns: 2rem minmax(64px, 1fr) minmax(56px, 0.85fr) minmax(52px, 0.75fr) minmax(48px, 0.7fr) 1.75rem 1.5rem;
+  grid-template-columns: 2rem minmax(72px, 1fr) minmax(62px, 0.9fr) minmax(58px, 0.8fr) 1.75rem 1.5rem;
   gap: 0.35rem;
   align-items: center;
 }
@@ -532,9 +532,26 @@ h1, h2, h3, p { margin: 0; }
   padding: 0.3rem 0.35rem;
   text-align: center;
 }
+.rpe-target-input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: inherit;
+  color: inherit;
+  text-align: center;
+  width: 2.9rem;
+  padding: 0;
+  margin: 0;
+}
+.rpe-target-input::placeholder {
+  color: inherit;
+  opacity: 0.95;
+}
 @media (max-width: 480px) {
   .set-grid {
-    grid-template-columns: 1.5rem minmax(58px, 1fr) minmax(48px, 0.8fr) minmax(44px, 0.7fr) auto 1.5rem 1.25rem;
+    grid-template-columns: 1.5rem minmax(66px, 1fr) minmax(54px, 0.85fr) minmax(52px, 0.8fr) 1.5rem 1.25rem;
     gap: 0.25rem;
   }
   .set-grid-cardio {
@@ -970,7 +987,7 @@ h1, h2, h3, p { margin: 0; }
     <button data-action="export-json" class="menu-item-btn">Export JSON Backup</button>
     <button data-action="glossary" class="menu-item-btn">Glossary (Acronyms)</button>
     <div class="my-1 border-t border-[var(--border)]"></div>
-    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version 1.1.1</div>
+    <div class="px-3 py-1 text-xs text-[var(--muted-foreground)]">Version 1.1.2</div>
     <button data-action="del-prog" class="menu-item-btn" style="color:var(--error)">Delete Program</button>
   </div>
 
@@ -3542,6 +3559,43 @@ h1, h2, h3, p { margin: 0; }
       };
     }
 
+    function getTargetRpe(ex, week, day, block, exIdx = 0) {
+      if (ex && ex.targetRpe !== undefined && ex.targetRpe !== null && String(ex.targetRpe).trim() !== "") {
+        return String(ex.targetRpe).trim().replace(/^rpe\s*/i, "");
+      }
+      const notes = String(ex?.notes || "");
+      const mNote = notes.match(/rpe\s*([0-9]+(?:\.[0-9]+)?(?:\s*[–-]\s*[0-9]+(?:\.[0-9]+)?)?)/i);
+      if (mNote) return mNote[1].replace(/\s+/g, "");
+
+      const wkMe = String(week?.meTarget || "");
+      const mWk = wkMe.match(/rpe\s*([0-9]+(?:\.[0-9]+)?(?:\s*[–-]\s*[0-9]+(?:\.[0-9]+)?)?)/i);
+      const dType = String(day?.type || "");
+      const bType = String(block?.type || "");
+      const tag = String(ex?.tag || "").toLowerCase();
+      const name = String(ex?.name || "").toLowerCase();
+
+      if (ex?.zone === "deload" || tag.includes("flush") || name.includes("zone 2")) return "6–7";
+      if (bType === "compound") {
+        if (dType.startsWith("de_")) {
+          if (ex?.zone === "explosive" || ex?.zone === "speed_strength" || ex?.zone === "strength_speed" || name.includes("speed")) return "6–7";
+          return "7.5–8";
+        }
+        if (dType.startsWith("me_")) {
+          if (exIdx === 0) return mWk ? mWk[1].replace(/\s+/g, "") : "9";
+          return "8–8.5";
+        }
+        return exIdx === 0 ? "8.5–9" : "8";
+      }
+      if (bType === "superset") return "8–8.5";
+      if (bType === "giant") return "8.5–9";
+      if (bType === "finisher") {
+        if (tag.includes("mob") || name.includes("stretch") || name.includes("90/90")) return "5–6";
+        if (isCardioTimeExercise(ex)) return "8–9";
+        return "8";
+      }
+      return "8";
+    }
+
     function ensureExerciseSets(ex, block) {
       if (!Array.isArray(ex.sets) || ex.sets.length === 0) {
         if (isCardioTimeExercise(ex)) {
@@ -4717,6 +4771,7 @@ h1, h2, h3, p { margin: 0; }
           const useBC = prog.bandsChains && ex.allowBC;
           const isCardio = isCardioTimeExercise(ex);
           const cCfg = isCardio ? getCardioConfig(ex, block) : null;
+          const autoRpe = getTargetRpe({ ...ex, targetRpe: "" }, wk, day, block, eIdx);
 
           return `
             <div class="p-2.5 sm:p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2">
@@ -4756,6 +4811,10 @@ h1, h2, h3, p { margin: 0; }
                       <input type="number" min="0" max="1800" step="5" class="field w-16 font-mono tabular-nums" data-ex-path="${bIdx}:${eIdx}" data-ex-field="lowSec" value="${cCfg.lowSec}" />
                     </label>
                   ` : ""}
+                  <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]" title="Targeted RPE for this exercise (leave blank for default ${esc(autoRpe)})">
+                    Target RPE
+                    <input class="field w-16 font-mono text-center" data-ex-path="${bIdx}:${eIdx}" data-ex-field="targetRpe" value="${esc(ex.targetRpe || "")}" placeholder="${esc(autoRpe)}" />
+                  </label>
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-semibold tabular-nums ${cCfg.isInterval ? "cardio-badge-high" : "soft-badge-primary"}" data-cardio-summary="${bIdx}:${eIdx}">
                     ${cCfg.isInterval ? `${cCfg.rounds}×(${formatCardioSec(cCfg.highSec)}/${formatCardioSec(cCfg.lowSec)}) · Total ${formatTime(cCfg.totalSec)}` : `${formatTime(cCfg.totalSec)} total`}
                   </span>
@@ -4768,6 +4827,10 @@ h1, h2, h3, p { margin: 0; }
                   <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
                     Rest
                     <input class="field w-20" data-ex-path="${bIdx}:${eIdx}" data-ex-field="rest" value="${esc(ex.rest)}" placeholder="45s" />
+                  </label>
+                  <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]" title="Targeted RPE for this exercise (leave blank for default ${esc(autoRpe)})">
+                    Target RPE
+                    <input class="field w-16 font-mono text-center" data-ex-path="${bIdx}:${eIdx}" data-ex-field="targetRpe" value="${esc(ex.targetRpe || "")}" placeholder="${esc(autoRpe)}" />
                   </label>
                   ${ex.useCalc ? `
                     <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
@@ -4801,7 +4864,7 @@ h1, h2, h3, p { margin: 0; }
                         ${TEMPO_OPTIONS.map((t) => `<option value="${esc(t)}" ${ex.tempo===t?"selected":""}>${esc(t)}</option>`).join("")}
                       </select>
                     </label>
-                    <input class="field flex-1 min-w-[130px]" data-ex-path="${bIdx}:${eIdx}" data-ex-field="notes" value="${esc(ex.notes)}" placeholder="RPE / cue" />
+                    <input class="field flex-1 min-w-[130px]" data-ex-path="${bIdx}:${eIdx}" data-ex-field="notes" value="${esc(ex.notes)}" placeholder="Cue" />
                   `}
                   <button class="btn ${ex.useCalc?"btn-secondary":"btn-ghost"} text-xs ml-auto sm:ml-0" data-toggle-calc="${bIdx}:${eIdx}" title="Toggle 1RM & Bar Speed calculator">
                     ${ex.useCalc ? "1RM Calc: ON" : "+ 1RM Calc"}
@@ -5010,11 +5073,12 @@ h1, h2, h3, p { margin: 0; }
           const z = getZone(prog, ex.zone);
           const sets = ensureExerciseSets(ex, block);
           const { repHint } = parseTargetSetsAndReps(ex.setsReps, block);
-          const best1RM = isCardio ? null : calcEpley1RM(ex.logWt, ex.logReps);
+          const targetRpe = getTargetRpe(ex, activeWeek(), day, block, eIdx);
+          const autoRpe = getTargetRpe({ ...ex, targetRpe: "" }, activeWeek(), day, block, eIdx);
           const doneInEx = sets.filter((s) => s.done).length;
           const lastPerf = isCardio ? null : findPreviousPerformance(prog, ex.name, state.activeWeekIdx, state.activeWorkoutIdx, ex.id);
           const lastCardio = isCardio ? findPreviousCardioPerformance(prog, ex.name, state.activeWeekIdx, state.activeWorkoutIdx, ex.id) : null;
-          const prCheck = isCardio ? { isPr: false, canUpdateMax: false } : getExercisePrCheck(prog, ex, state.activeWeekIdx, state.activeWorkoutIdx);
+          const prCheck = isCardio ? { isPr: false } : getExercisePrCheck(prog, ex, state.activeWeekIdx, state.activeWorkoutIdx);
           const exRestSec = parseRestSeconds(ex.rest) || 60;
           const showExTimer = timer.exId === ex.id;
           const showHeaderTimer = showExTimer && (timer.setIdx === null || timer.setIdx === undefined || !isCardio);
@@ -5060,7 +5124,7 @@ h1, h2, h3, p { margin: 0; }
                       <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">R${sIdx + 1}</span>
                       <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.highSec}s" data-set-field="${bIdx}:${eIdx}:${sIdx}:high" value="${esc(highVal)}" aria-label="Round ${sIdx + 1} high intensity seconds" />
                       <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.lowSec}s" data-set-field="${bIdx}:${eIdx}:${sIdx}:low" value="${esc(lowVal)}" aria-label="Round ${sIdx + 1} low intensity seconds" />
-                      <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
+                      <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="${esc(targetRpe)}" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" aria-label="Round ${sIdx + 1} RPE (target ${esc(targetRpe)})" />
                       <div class="flex justify-center">${rowTimerBtn}</div>
                       <div class="flex justify-center">
                         <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete round ${sIdx + 1}" />
@@ -5077,7 +5141,7 @@ h1, h2, h3, p { margin: 0; }
                   <div class="set-grid-cardio-steady px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
                     <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">${sets.length > 1 ? `R${sIdx + 1}` : "1"}</span>
                     <input type="number" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${cCfg.highSec}s (${formatTime(cCfg.highSec)})" data-set-field="${bIdx}:${eIdx}:${sIdx}:high" value="${esc(highVal)}" aria-label="Duration in seconds" />
-                    <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
+                    <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="${esc(targetRpe)}" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" aria-label="RPE (target ${esc(targetRpe)})" />
                     <div class="flex justify-center">${rowTimerBtn}</div>
                     <div class="flex justify-center">
                       <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete interval" />
@@ -5089,15 +5153,13 @@ h1, h2, h3, p { margin: 0; }
                   ${isRowActive ? `<div class="px-1.5 pb-1">${inlineTimerPillHtml}</div>` : ""}
                 </div>`;
             }
-            const s1RM = calcEpley1RM(s.wt, s.reps);
             const wtDisp = s.wt !== "" && s.wt !== null && s.wt !== undefined ? dispWt(s.wt) : "";
             return `
               <div class="set-grid px-1.5 py-1 ${s.done ? "set-row-done" : ""}" data-set-row="${bIdx}:${eIdx}:${sIdx}">
                 <span class="text-xs font-mono font-semibold text-center text-[var(--muted-foreground)]">${sIdx + 1}</span>
                 <input type="number" inputmode="decimal" class="field set-input font-mono tabular-nums" placeholder="${recDisp !== null ? recDisp : uLbl}" data-set-field="${bIdx}:${eIdx}:${sIdx}:wt" value="${esc(wtDisp)}" />
                 <input type="text" inputmode="numeric" class="field set-input font-mono tabular-nums" placeholder="${esc(repHint)}" data-set-field="${bIdx}:${eIdx}:${sIdx}:reps" value="${esc(s.reps)}" />
-                <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="RPE" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" />
-                <span class="text-xs font-mono tabular-nums text-center text-[var(--muted-foreground)]" data-set-1rm="${bIdx}:${eIdx}:${sIdx}">${s1RM ? dispWt(s1RM) : "—"}</span>
+                <input type="number" inputmode="decimal" step="0.5" min="5" max="10" class="field set-input font-mono tabular-nums" placeholder="${esc(targetRpe)}" data-set-field="${bIdx}:${eIdx}:${sIdx}:rpe" value="${esc(s.rpe)}" aria-label="Set ${sIdx + 1} RPE (target ${esc(targetRpe)})" />
                 <div class="flex justify-center">
                   <input type="checkbox" class="w-4 h-4 accent-[var(--success)] cursor-pointer" data-set-done="${bIdx}:${eIdx}:${sIdx}" ${s.done ? "checked" : ""} aria-label="Complete set ${sIdx + 1}" />
                 </div>
@@ -5120,6 +5182,10 @@ h1, h2, h3, p { margin: 0; }
                     ${prCheck.isPr ? `<span class="px-1.5 py-0.5 rounded text-xs font-semibold soft-badge-success">★ PR!</span>` : ""}
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                    <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums soft-badge-primary cursor-text" title="Targeted RPE for this exercise (tap to edit)">
+                      <span>Target RPE</span>
+                      <input type="text" class="rpe-target-input" data-ex-rpe="${bIdx}:${eIdx}" value="${esc(ex.targetRpe || "")}" placeholder="${esc(autoRpe)}" aria-label="Target RPE for ${esc(ex.name)}" />
+                    </label>
                     ${isCardio ? (cCfg.isInterval ? `
                       <span class="px-1.5 py-0.5 rounded font-mono font-semibold cardio-badge-high">HIGH ${formatCardioSec(cCfg.highSec)}</span>
                       <span class="px-1.5 py-0.5 rounded font-mono font-semibold cardio-badge-low">LOW ${formatCardioSec(cCfg.lowSec)}</span>
@@ -5137,7 +5203,6 @@ h1, h2, h3, p { margin: 0; }
                         <span>${esc(ex.tempo || "")}</span>
                         ${ex.notes ? `<span>· ${esc(ex.notes)}</span>` : ""}
                       `}
-                      ${best1RM ? `<span class="font-mono tabular-nums text-[var(--foreground)]">· Best 1RM: <strong>${fmtWt(best1RM)}</strong></span>` : ""}
                     `}
                     ${ex.deviated ? `<span class="dev-badge">⚠ Deviation (${esc(ex.deviationReason || "acknowledged")})</span>` : ""}
                   </div>
@@ -5168,7 +5233,6 @@ h1, h2, h3, p { margin: 0; }
                     ` : `
                       <button type="button" class="btn btn-secondary text-xs" style="padding:0.18rem 0.5rem" data-start-ex-timer="${bIdx}:${eIdx}:${exRestSec}" title="Start rest timer right here">Timer ${formatTime(exRestSec)}</button>
                       ${ex.useCalc && recWt !== null ? `<button type="button" class="btn btn-secondary text-xs" style="padding:0.18rem 0.5rem" data-use-rec="${bIdx}:${eIdx}:${recWt}">Fill ${recDisp} ${uLbl}</button>` : ""}
-                      ${prCheck.canUpdateMax ? `<button type="button" class="btn btn-primary text-xs" style="padding:0.18rem 0.5rem" data-update-max="${esc(prCheck.baseKey)}:${prCheck.curBest.est1RM}">↑ Update ${BASE_LIFTS[prCheck.baseKey]?.label || prCheck.baseKey} 1RM (${fmtWt(prCheck.curBest.est1RM)})</button>` : ""}
                     `}
                   </div>
                   ${showHeaderTimer ? inlineTimerPillHtml : ""}
@@ -5202,7 +5266,6 @@ h1, h2, h3, p { margin: 0; }
                     <span class="text-center">Weight (${uLbl})</span>
                     <span class="text-center">Reps</span>
                     <span class="text-center">RPE</span>
-                    <span class="text-center">1RM</span>
                     <span class="text-center">✓</span>
                     <span></span>
                   </div>
@@ -7779,7 +7842,25 @@ h1, h2, h3, p { margin: 0; }
         };
       });
 
-      // Individual set / cardio-interval inputs (live-update 1RM without losing focus; converts kg -> lbs canonically!)
+      // Inline Target RPE edit per exercise (saves & live-updates set RPE placeholders without losing focus)
+      document.querySelectorAll("[data-ex-rpe]").forEach((inp) => {
+        inp.oninput = () => {
+          const [bi, ei] = inp.dataset.exRpe.split(":").map(Number);
+          const day = activeWorkout();
+          const blk = day.blocks[bi];
+          const ex = blk.exercises[ei];
+          ex.targetRpe = inp.value.trim();
+          saveState();
+          const resolved = getTargetRpe(ex, activeWeek(), day, blk, ei);
+          const sets = ensureExerciseSets(ex, blk);
+          sets.forEach((_, si) => {
+            const rpeInp = document.querySelector(`[data-set-field="${bi}:${ei}:${si}:rpe"]`);
+            if (rpeInp) rpeInp.placeholder = resolved;
+          });
+        };
+      });
+
+      // Individual set / cardio-interval inputs (converts kg -> lbs canonically; updates cardio buttons live!)
       document.querySelectorAll("[data-set-field]").forEach((inp) => {
         inp.oninput = () => {
           const [bi, ei, si, f] = inp.dataset.setField.split(":");
@@ -7789,11 +7870,7 @@ h1, h2, h3, p { margin: 0; }
           sets[Number(si)][f] = f === "wt" ? (inp.value === "" ? "" : String(wtFromInput(inp.value))) : inp.value;
           syncExerciseFromSets(ex);
           saveState();
-          if (!isCardioTimeExercise(ex)) {
-            const span = document.querySelector(`[data-set-1rm="${bi}:${ei}:${si}"]`);
-            const est = calcEpley1RM(sets[Number(si)].wt, sets[Number(si)].reps);
-            if (span) span.textContent = est ? String(dispWt(est)) : "—";
-          } else if (f === "high" || f === "low") {
+          if (isCardioTimeExercise(ex) && (f === "high" || f === "low")) {
             const sIdxNum = Number(si);
             const rowCfg = getSetCardioConfig(ex, blk, sIdxNum);
             const rBtn = document.querySelector(`[data-start-set-interval="${bi}:${ei}:${si}"]`);
@@ -7821,7 +7898,7 @@ h1, h2, h3, p { margin: 0; }
           saveState();
           if (chk.checked && !isCardioTimeExercise(ex)) {
             const prInfo = getExercisePrCheck(activeProgram(), ex, state.activeWeekIdx, state.activeWorkoutIdx);
-            if (prInfo.isPr) toast(`★ New PR on ${ex.name}: Est. 1RM ${fmtWt(prInfo.curBest.est1RM)}!`);
+            if (prInfo.isPr) toast(`★ New PR on ${ex.name}!`);
             if (state.autoTimer) {
               const sec = parseRestSeconds(ex.rest);
               if (sec && sec > 0) startTimerSeconds(sec, { exId: ex.id, exName: ex.name });
