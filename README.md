@@ -1,4 +1,4 @@
-# Conjugate Studio (v1.0)
+# Conjugate Studio (v1.1)
 
 A lightweight, **offline-first Progressive Web App (PWA)** for building, customizing, and logging Conjugate Method workouts with live **1RM + Bar Speed (VBT)** baseline weight calculations.
 
@@ -11,7 +11,8 @@ A lightweight, **offline-first Progressive Web App (PWA)** for building, customi
 
 It launches full-screen and works **100% offline** in gyms with poor signal.
 
-## Features (v1.0)
+## Features (v1.1)
+- **Cardio Time Intervals & Color-Coded Interval Timer:** Cardio exercises show desired **Rounds**, **High (s)**, **Low (s)** (or steady-state duration) instead of weights in both **Builder** and **Train & Log**. Starting interval training captures the **total time**, switches to **red** with a high-pitched alert on **HIGH intensity** intervals, and switches to **blue** with a recovery alert on **LOW intensity** intervals (with `Skip →`, `+15s`, `Pause/Resume`, and distinct tone cues using your selected Settings alert).
 - **12-Week Conjugate Program + Custom Split Builder:** Pre-loaded with 2 primary compounds + superset + giant set + optional finisher per workout, **Reverse Hyper** as a lower-body staple, multi-select granular muscle groups, and 6 split presets (5-Day, PPL, Arnold, Upper/Lower, PPL + Arms, 4-Day Conjugate).
 - **Per-Set Workout Logger (`Train & Log`):** Collapsible block accordions, individual set logging (`Weight`, `Reps`, `RPE`, live Epley `1RM`), **"Last Time"** reference & one-tap fill, live **`★ PR!`** detection with one-tap **Update 1RM**, session **Readiness** & **Notes**, and **Screen Wake Lock**.
 - **Inline Pop-Up Rest Timer & Custom Alerts (`Settings`):** Timer pops up right beneath the exercise initiating it (auto-starts on set check-off or manually via `Timer`), with `+15s`, `Pause/Resume`, and 6 offline Web Audio notifier styles (`Subtle Chime`, `Double Beep`, `Gym Bell`, `Long Alarm`, `Vibrate Only`, `Visual Only`), volume, repeat pattern, and vibration controls.
